@@ -2,6 +2,14 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 3.1.0 (2026-12-05)
+
+Notes in several color groups, shown on the graph itself.
+
+- **Rings.** A note in several color groups gets a ring around its dot: one piece per other group, in that group's color, up to 6. The dot keeps the color of its first group, so you see at a glance which notes belong to more than one group and to which. On phones too, where a ring keeps a width you can see on small dots. Zoomed far out, rings are not drawn. New setting **Rings around notes in several groups**, on by default.
+- **Point at a node, see all its groups.** On the graph, all notes of the node's group glow, and the notes that share another group with it pulse, each in the color of its own group. In the legend the row of its group lights up, the rows of its other groups pulse, and a line under the rows names them, for example “Atomic Habits: color from Books; also in Projects, Ideas”. If one of those groups is out of the legend because **Hide empty groups** is on, the line says so and how to show it. With reduced motion turned on in the system settings, nothing pulses: dots and rows glow steadily and a little dimmer. Desktop only.
+- **Above other plugins' panels.** When a panel of another plugin floats over the graph and covers the legend (a search bar, a floating note window, a toolbar), the legend comes above it while you use it: with the mouse over it on a computer, after a touch on a phone. The panel stays visible around the legend and through it. Leave the legend, and the panel is on top again, with its buttons within reach. Obsidian's own windows, menus and notices always stay above the legend.
+
 ## 3.0.0 (2026-12-05)
 
 Graph views, shades for nested tags, and only new Obsidian.

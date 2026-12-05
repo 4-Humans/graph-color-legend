@@ -7,6 +7,7 @@
  * methods are put back when the plugin unloads.
  */
 import { GraphLink, GraphNode, GraphRenderer, nodeRgb } from "./graph-internals";
+import { NodeMarks } from "./node-marks";
 
 const DIM_ALPHA = 0.1;
 
@@ -45,6 +46,8 @@ function keeps(spec: ActiveSpec, node: GraphNode): boolean {
 }
 
 export class Highlighter {
+	/** Rings and the pulse of the node under the pointer, drawn in the same render() wrapper. */
+	readonly marks = new NodeMarks();
 	/** Highlight per renderer. */
 	private active = new WeakMap<GraphRenderer, ActiveSpec>();
 	private patches: Patch[] = [];
@@ -82,7 +85,14 @@ export class Highlighter {
 		this.safeChanged(renderer);
 	}
 
+	/** Wrap the graph's render() now, for the marks (rings, pulse) of this renderer. False if not supported. */
+	prepare(renderer: GraphRenderer): boolean {
+		if (this.nodeProtoPatched) return true;
+		return this.ensurePatched(renderer);
+	}
+
 	destroy(): void {
+		this.marks.destroy();
 		for (const p of this.patches) {
 			p.state.on = false;
 			// Put the original back only if nobody wrapped render() after us;
@@ -111,9 +121,15 @@ export class Highlighter {
 			if (!proto || typeof proto.render !== "function") return false;
 			const original = proto.render as RenderFn;
 			const state = { on: true };
+			const marks = this.marks;
 			const patched = function (this: GraphNode): void {
 				original.call(this);
 				if (!state.on) return;
+				try {
+					marks.paint(this);
+				} catch {
+					// never break the graph's own drawing
+				}
 				try {
 					const spec = active.get(this.renderer);
 					if (spec === undefined || keeps(spec, this)) return;

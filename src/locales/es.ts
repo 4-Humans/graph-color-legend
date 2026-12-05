@@ -270,7 +270,15 @@ export const es: Strings = {
 	autoCreated: (n: number) => `Grupos de color creados: ${n}.`,
 	stepAuto: (n: number) => `nuevos grupos de color: ${n}`,
 	nodeHover: "Mostrar el grupo del nodo bajo el puntero",
-	nodeHoverDesc: "Señala un nodo del grafo y su fila se ilumina en la leyenda: su grupo de color, su etiqueta o «Sin grupo». Usa el estado interno del grafo, como el resaltado. No funciona en teléfonos.",
+	nodeHoverDesc: "Señala una nota en el grafo. Todas las notas de su grupo se iluminan. Las notas que comparten otro grupo con ella parpadean. Un punto que parpadea conserva el color de su propio grupo. Qué grupo comparten aparece en la línea bajo la leyenda del grafo. En la leyenda se ilumina la fila de su grupo y parpadean las filas de sus otros grupos. Con movimiento reducido en el sistema no hay parpadeo: puntos y filas brillan fijos y algo más tenues. No en el móvil.",
+	rings: "Anillos en notas de varios grupos",
+	ringsDesc: "Si una nota está en varios grupos de color, alrededor de su punto se dibuja un anillo con los colores de sus otros grupos. Muy alejado, los anillos no se ven. Un anillo admite hasta 6 grupos; el resto no se muestra.",
+	nodeColorFrom: (note: string, group: string) => `${note}: color de ${group}`,
+	nodeAlsoIn: (groups: string) => `también en ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} están ocultos: sus notas ya tienen el color de grupos más arriba y en los ajustes está activado «${setting}». Desactiva este ajuste para verlos en la leyenda.`
+			: `${groups} está oculto: sus notas ya tienen el color de grupos más arriba y en los ajustes está activado «${setting}». Desactiva este ajuste para ver ${groups} en la leyenda.`,
 	// 2.7.0
 	sectionFolders: "Carpetas",
 	showFolders: "Mostrar carpetas",

@@ -270,7 +270,15 @@ export const it: Strings = {
 	autoCreated: (n: number) => `Gruppi di colore creati: ${n}.`,
 	stepAuto: (n: number) => `nuovi gruppi di colore: ${n}`,
 	nodeHover: "Mostra il gruppo del nodo sotto il puntatore",
-	nodeHoverDesc: "Punta un nodo del grafo e la sua riga si illumina nella legenda: il suo gruppo di colore, il suo tag o «Senza gruppo». Usa lo stato interno del grafo, come l'evidenziazione. Non sui telefoni.",
+	nodeHoverDesc: "Punta una nota sul grafo. Tutte le note del suo gruppo si illuminano. Le note che condividono con lei un altro gruppo lampeggiano. Un punto che lampeggia ha il colore del proprio gruppo. Il gruppo condiviso è scritto nella riga sotto la legenda del grafo. Nella legenda si illumina la riga del suo gruppo e lampeggiano le righe degli altri suoi gruppi. Con il movimento ridotto del sistema non lampeggia nulla: punti e righe restano accesi, un po' più tenui. Non sul telefono.",
+	rings: "Anelli intorno alle note in più gruppi",
+	ringsDesc: "Se una nota è in più gruppi di colore, intorno al suo punto viene disegnato un anello con i colori degli altri suoi gruppi. Molto da lontano gli anelli non si vedono. Un anello contiene fino a 6 gruppi; gli altri non vengono mostrati.",
+	nodeColorFrom: (note: string, group: string) => `${note}: colore da ${group}`,
+	nodeAlsoIn: (groups: string) => `anche in ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} sono nascosti: le loro note hanno già il colore di gruppi più in alto e nelle impostazioni è attivo «${setting}». Disattiva questa impostazione per vederli nella legenda.`
+			: `${groups} è nascosto: le sue note hanno già il colore di gruppi più in alto e nelle impostazioni è attivo «${setting}». Disattiva questa impostazione per vedere ${groups} nella legenda.`,
 	// 2.7.0
 	sectionFolders: "Cartelle",
 	showFolders: "Mostra le cartelle",

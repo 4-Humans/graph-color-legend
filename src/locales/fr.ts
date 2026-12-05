@@ -271,7 +271,15 @@ export const fr: Strings = {
 	autoCreated: (n: number) => `Groupes de couleur créés : ${n}.`,
 	stepAuto: (n: number) => `nouveaux groupes de couleur : ${n}`,
 	nodeHover: "Afficher le groupe du nœud sous le pointeur",
-	nodeHoverDesc: "Pointez un nœud du graphe et sa ligne s’éclaire dans la légende : son groupe de couleur, son tag ou « Sans groupe ». Utilise l’état interne du graphe, comme la mise en évidence. Pas sur téléphone.",
+	nodeHoverDesc: "Pointez une note sur le graphe. Toutes les notes de son groupe s'illuminent. Les notes qui partagent un autre groupe avec elle clignotent. Un point qui clignote garde la couleur de son propre groupe. Le groupe qu'elles partagent est indiqué dans la ligne sous la légende du graphe. Dans la légende, la ligne de son groupe s'allume et celles de ses autres groupes clignotent. Avec la réduction des animations du système, rien ne clignote : points et lignes restent allumés, un peu plus faibles. Pas sur mobile.",
+	rings: "Anneaux autour des notes de plusieurs groupes",
+	ringsDesc: "Si une note appartient à plusieurs groupes de couleur, un anneau aux couleurs de ses autres groupes entoure son point. En vue très éloignée, les anneaux ne s'affichent pas. Un anneau contient jusqu'à 6 groupes ; les autres ne sont pas montrés.",
+	nodeColorFrom: (note: string, group: string) => `${note} : couleur de ${group}`,
+	nodeAlsoIn: (groups: string) => `aussi dans ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} sont masqués : leurs notes ont déjà la couleur de groupes plus haut, et « ${setting} » est activé dans les réglages. Désactivez ce réglage pour les voir dans la légende.`
+			: `${groups} est masqué : ses notes ont déjà la couleur de groupes plus haut, et « ${setting} » est activé dans les réglages. Désactivez ce réglage pour voir ${groups} dans la légende.`,
 	// 2.7.0
 	sectionFolders: "Dossiers",
 	showFolders: "Afficher les dossiers",

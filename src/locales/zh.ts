@@ -264,7 +264,13 @@ export const zh: Strings = {
 	autoCreated: (n: number) => `已创建颜色分组：${n} 个。`,
 	stepAuto: (n: number) => `新颜色分组：${n} 个`,
 	nodeHover: "显示指针下节点所属的分组",
-	nodeHoverDesc: "指向关系图中的节点，图例中对应的行会亮起：它的颜色分组、标签或“无分组”。与高亮一样使用关系图的内部状态。在手机上不可用。",
+	nodeHoverDesc: "在关系图上指向一条笔记。它所在分组的所有笔记都会亮起。与它还共享另一个分组的笔记会闪烁。闪烁的点保持自己分组的颜色。共享的是哪个分组，写在关系图图例下方的那一行。在图例中，它的分组行亮起，其他分组的行闪烁。系统开启“减少动态效果”时不闪烁：点和行稳定地亮着，稍暗一些。手机上不可用。",
+	rings: "多分组笔记的外环",
+	ringsDesc: "如果一条笔记属于多个颜色分组，会在它的点周围画一个由其他分组颜色组成的外环。缩得很远时不显示外环。一个外环最多容纳 6 个分组，其余不显示。",
+	nodeColorFrom: (note: string, group: string) => `${note}：颜色来自 ${group}`,
+	nodeAlsoIn: (groups: string) => `也属于 ${groups}`,
+	nodeHiddenAlso: (groups: string, _many: boolean, setting: string) =>
+		`${groups} 已隐藏：其笔记已由上方的分组着色，且设置中开启了“${setting}”。关闭此设置即可在图例中看到。`,
 	// 2.7.0
 	sectionFolders: "文件夹",
 	showFolders: "显示文件夹",

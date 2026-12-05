@@ -267,7 +267,15 @@ export const pl: Strings = {
 	autoCreated: (n: number) => `Utworzone grupy kolorów: ${n}.`,
 	stepAuto: (n: number) => `nowe grupy kolorów: ${n}`,
 	nodeHover: "Pokazuj grupę węzła pod wskaźnikiem",
-	nodeHoverDesc: "Wskaż węzeł na grafie, a jego wiersz podświetli się w legendzie: jego grupa kolorów, tag albo „Bez grupy”. Korzysta z wewnętrznego stanu grafu, tak jak wyróżnianie. Nie działa na telefonach.",
+	nodeHoverDesc: "Wskaż notatkę na grafie. Wszystkie notatki z jej grupy świecą. Notatki, które mają z nią jeszcze jedną wspólną grupę, migają. Migający punkt ma kolor swojej grupy. Która grupa jest wspólna, pokazuje wiersz pod legendą grafu. W legendzie świeci wiersz jej grupy, a wiersze jej pozostałych grup migają. Przy ograniczonym ruchu w systemie nic nie miga: punkty i wiersze świecą równo i nieco słabiej. Nie na telefonie.",
+	rings: "Pierścienie wokół notatek w kilku grupach",
+	ringsDesc: "Jeśli notatka należy do kilku grup kolorów, wokół jej punktu rysowany jest pierścień w kolorach jej pozostałych grup. Przy dużym oddaleniu pierścieni nie widać. Pierścień mieści do 6 grup, pozostałe nie są pokazywane.",
+	nodeColorFrom: (note: string, group: string) => `${note}: kolor z ${group}`,
+	nodeAlsoIn: (groups: string) => `także w ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} są ukryte: ich notatki mają już kolor grup wyżej, a w ustawieniach włączono „${setting}”. Wyłącz to ustawienie, aby zobaczyć je w legendzie.`
+			: `${groups} jest ukryta: jej notatki mają już kolor grup wyżej, a w ustawieniach włączono „${setting}”. Wyłącz to ustawienie, aby zobaczyć ${groups} w legendzie.`,
 	// 2.7.0
 	sectionFolders: "Foldery",
 	showFolders: "Pokazuj foldery",

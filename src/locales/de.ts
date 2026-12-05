@@ -271,7 +271,15 @@ export const de: Strings = {
 	autoCreated: (n: number) => `Farbgruppen angelegt: ${n}.`,
 	stepAuto: (n: number) => `neue Farbgruppen: ${n}`,
 	nodeHover: "Gruppe des Knotens unter dem Zeiger anzeigen",
-	nodeHoverDesc: "Zeige auf einen Knoten im Graphen, und seine Zeile leuchtet in der Legende auf: seine Farbgruppe, sein Tag oder „Ohne Gruppe“. Nutzt den internen Zustand des Graphen, wie die Hervorhebung. Nicht auf Telefonen.",
+	nodeHoverDesc: "Zeige auf eine Notiz im Graphen. Alle Notizen ihrer Gruppe leuchten. Notizen, die eine weitere Gruppe mit ihr teilen, pulsieren. Ein pulsierender Punkt hat die Farbe seiner eigenen Gruppe. Welche Gruppe sie teilen, steht in der Zeile unter der Graph-Legende. In der Legende leuchtet die Zeile ihrer Gruppe, die Zeilen ihrer anderen Gruppen pulsieren. Mit reduzierter Bewegung im System pulsiert nichts: Punkte und Zeilen leuchten ruhig und etwas schwächer. Nicht auf dem Handy.",
+	rings: "Ringe um Notizen in mehreren Gruppen",
+	ringsDesc: "Gehört eine Notiz zu mehreren Farbgruppen, wird um ihren Punkt ein Ring in den Farben ihrer anderen Gruppen gezeichnet. Weit herausgezoomt sind keine Ringe zu sehen. Ein Ring fasst bis zu 6 Gruppen, weitere werden nicht gezeigt.",
+	nodeColorFrom: (note: string, group: string) => `${note}: Farbe von ${group}`,
+	nodeAlsoIn: (groups: string) => `auch in ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} sind ausgeblendet: Ihre Notizen sind schon von Gruppen weiter oben gefärbt, und in den Einstellungen ist „${setting}“ an. Schalte diese Einstellung aus, um sie in der Legende zu sehen.`
+			: `${groups} ist ausgeblendet: Ihre Notizen sind schon von Gruppen weiter oben gefärbt, und in den Einstellungen ist „${setting}“ an. Schalte diese Einstellung aus, um ${groups} in der Legende zu sehen.`,
 	// 2.7.0
 	sectionFolders: "Ordner",
 	showFolders: "Ordner anzeigen",
