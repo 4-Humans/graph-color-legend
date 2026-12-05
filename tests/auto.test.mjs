@@ -317,3 +317,13 @@ console.log("auto: ok");
 	assert.deepEqual(both, [0xe6194b, 0x3cb44b, 0x4363d8, 0xf58231, 0x911eb4, 0xf032e6, 0x469990, 0x9a6324, 0x808000]);
 	assert.equal(visibleColors(palette, 0x1e1e1e).length, 15);
 }
+
+// ---- shades of a pale color on a light theme still differ ------------------
+for (const base of [0xffe119, 0xbfef45, 0xaaffc3, 0x42d4f4]) {
+	for (const background of [0xffffff, 0x1e1e1e]) {
+		const shades = shadeColors(base, 5, background);
+		assert.equal(new Set(shades).size, 5, `distinct pale ${base.toString(16)}`);
+		for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) assert.ok(!similarColors(shades[i], shades[j]));
+	}
+}
+console.log("shades: ok");

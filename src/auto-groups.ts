@@ -466,5 +466,22 @@ export function shadeColors(base: number, n: number, background: number): number
 	}
 	const spaced = pick.every((c, i) => i === near || colorDistance(c, base) >= SIMILAR_DISTANCE);
 	if (spaced && contrast(base, background) >= MIN_CONTRAST) pick[near] = base;
+	// Few visible steps (a pale hue on a light theme): a shade that repeats or comes too close to another
+	// one is replaced by a neighboring hue of the same lightness, so no two members share a color.
+	for (let i = 0; i < pick.length; i++) {
+		const clash = (c: number) => pick.some((o, j) => j !== i && (o === c || similarColors(o, c)));
+		const c = pick[i] ?? base;
+		if (!clash(c)) continue;
+		const [, , l] = rgbToHsl(c);
+		for (let shift = 20; shift <= 180; shift += 20) {
+			const alt = [hslToRgb((h + shift) % 360, s, l), hslToRgb((h + 360 - shift) % 360, s, l)].find(
+				(x) => contrast(x, background) >= MIN_CONTRAST && !clash(x),
+			);
+			if (alt !== undefined) {
+				pick[i] = alt;
+				break;
+			}
+		}
+	}
 	return pick;
 }

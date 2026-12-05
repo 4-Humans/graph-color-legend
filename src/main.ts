@@ -103,6 +103,12 @@ export interface GraphColorLegendSettings {
 }
 
 
+/** Graph options as they were before a view was applied, per graph, and in the global graph's saved settings. */
+interface OptionsSnapshot {
+	views: { view: View; options: GraphOptions }[];
+	stored: GraphOptions | null;
+}
+
 interface GroupsSnapshot {
 	globalGroups: ColorGroup[] | null;
 	locals: { view: View; groups: ColorGroup[] }[];
@@ -969,21 +975,49 @@ export default class GraphColorLegendPlugin extends Plugin {
 		new Notice(t().presetSaved(name), 4000);
 	}
 
+	/** The graphs a view applied to this graph reaches: itself, and for the global graph every open global graph. */
+	private optionTargets(view: View, isLocal: boolean): View[] {
+		if (isLocal) return [view];
+		const out = [view];
+		for (const leaf of this.app.workspace.getLeavesOfType(GRAPH)) {
+			if (!leaf.isDeferred && leaf.view !== view) out.push(leaf.view);
+		}
+		return out;
+	}
+
+	/**
+	 * What the graphs a view reaches show now for the keys it changes, to put back on undo:
+	 * one entry per graph, and for the global graph its saved settings too.
+	 */
+	private snapshotOptions(view: View, isLocal: boolean, options: GraphOptions): OptionsSnapshot {
+		const views = this.optionTargets(view, isLocal).map((v) => ({ view: v, options: currentValues(readGraphOptions(v), options) }));
+		const inst = isLocal ? null : getGraphPluginInstance(this.app);
+		return { views, stored: inst?.options ? currentValues(inst.options, options) : null };
+	}
+
+	/** Puts a snapshot back: each graph its own values, and the global graph's saved settings. */
+	private restoreOptions(snap: OptionsSnapshot): boolean {
+		let reached = false;
+		for (const v of snap.views) if (Object.keys(v.options).length === 0 || setGraphOptions(v.view, v.options)) reached = true;
+		if (snap.stored) {
+			const inst = getGraphPluginInstance(this.app);
+			if (inst?.options) {
+				Object.assign(inst.options, snap.stored);
+				if (typeof inst.saveOptions === "function") inst.saveOptions();
+				reached = true;
+			}
+		}
+		return reached;
+	}
+
 	/** Puts options into a graph; for the global graph also into its saved settings and every open global graph. */
 	private putOptions(view: View, isLocal: boolean, options: GraphOptions): boolean {
 		if (Object.keys(options).length === 0) return true;
-		let reached = setGraphOptions(view, options);
-		if (isLocal) return reached;
-		for (const leaf of this.app.workspace.getLeavesOfType(GRAPH)) {
-			if (!leaf.isDeferred && leaf.view !== view && setGraphOptions(leaf.view, options)) reached = true;
-		}
-		const inst = getGraphPluginInstance(this.app);
-		if (inst?.options) {
-			Object.assign(inst.options, options);
-			if (typeof inst.saveOptions === "function") inst.saveOptions();
-			reached = true;
-		}
-		return reached;
+		const targets = this.optionTargets(view, isLocal);
+		return this.restoreOptions({
+			views: targets.map((v) => ({ view: v, options })),
+			stored: isLocal ? null : options,
+		});
 	}
 
 	/** Applies a saved view to the legend's graph as one step to undo: only the parts the view holds change. */
@@ -996,31 +1030,33 @@ export default class GraphColorLegendPlugin extends Plugin {
 		const nextGroups = preset.groups.map((g) => ({ ...g }));
 		const prevGroups = legend.currentGroups();
 		const nextOptions = optionsFor(preset.options ?? {}, isLocal);
-		const prevOptions = currentValues(readGraphOptions(view), nextOptions);
+		const prevOptions = this.snapshotOptions(view, isLocal, nextOptions);
 		// The first groups of a graph that had none: undoing them leaves the saved copy as it was too.
 		const copyBefore =
 			withColors && !isLocal && prevGroups.length === 0 ? this.settings.groupsBackup.map((g) => ({ ...g })) : null;
-		const put = async (groups: ColorGroup[], options: GraphOptions): Promise<boolean> => {
+		const put = async (groups: ColorGroup[], putOptions: () => boolean): Promise<boolean> => {
 			let ok = true;
 			if (withColors) ok = await this.replaceGroups(view, isLocal, groups);
-			if (!this.putOptions(view, isLocal, options)) ok = false;
+			if (!putOptions()) ok = false;
 			return ok;
 		};
-		if (!(await put(nextGroups, nextOptions))) {
+		const forward = () => this.putOptions(view, isLocal, nextOptions);
+		const back = () => this.restoreOptions(prevOptions);
+		if (!(await put(nextGroups, forward))) {
 			new Notice(t().viewFailed, 8000);
 			return;
 		}
 		this.history.push({
 			label: t().stepPreset(name),
 			undo: async () => {
-				await put(prevGroups, prevOptions);
+				await put(prevGroups, back);
 				if (copyBefore) {
 					this.settings.groupsBackup = copyBefore.map((g) => ({ ...g }));
 					await this.saveSettingsQuiet();
 				}
 			},
 			redo: async () => {
-				await put(nextGroups, nextOptions);
+				await put(nextGroups, forward);
 			},
 		});
 		legend.flash(t().presetApplied(name), true);
@@ -1030,15 +1066,21 @@ export default class GraphColorLegendPlugin extends Plugin {
 	 * A local graph that just opened takes the view chosen for new local graphs, without a step to undo.
 	 * Its engine may be ready only a moment later, so this tries a few times.
 	 */
-	private applyLocalView(view: View, tries = 10): void {
+	private applyLocalView(view: View, tries = 15): void {
 		const preset = this.settings.presets.find((p) => p.name === this.settings.localView);
 		if (!preset) return;
-		if (!readGraphOptions(view)) {
-			if (tries > 0) window.setTimeout(() => this.applyLocalView(view, tries - 1), 200);
+		const parts = partsOf(preset);
+		const options = optionsFor(preset.options ?? {}, true);
+		const needsOptions = Object.keys(options).length > 0;
+		// Ready when the graph lets the view in: its options for a view that has some, its color groups otherwise.
+		const ready = needsOptions ? readGraphOptions(view) !== null : readLiveGroups(view) !== null;
+		if (!ready && tries > 0) {
+			window.setTimeout(() => this.applyLocalView(view, tries - 1), 200);
 			return;
 		}
-		if (partsOf(preset).includes("colors")) void this.replaceGroups(view, true, preset.groups.map((g) => ({ ...g })));
-		this.putOptions(view, true, optionsFor(preset.options ?? {}, true));
+		// Out of tries: the colors still go in (they have their own way into the graph); options only where reachable.
+		if (parts.includes("colors")) void this.replaceGroups(view, true, preset.groups.map((g) => ({ ...g })));
+		if (needsOptions) this.putOptions(view, true, options);
 	}
 
 	/** Keeps a copy of the global graph's color groups; never overwritten with an empty list. */
