@@ -10,6 +10,7 @@
  *   view.renderer.links[]: { source, target, line, arrow, render() }
  *   view.renderer.changed()
  *   view.renderer.highlightNode: the node under the pointer, or null (checked against 1.15.1)
+ *   engine.getOptions() / engine.setOptions(options): the graph's filters, display and forces
  */
 import type { View } from "obsidian";
 
@@ -134,7 +135,7 @@ interface WritableColorGroupOptions extends ColorGroupOptions {
 }
 
 interface GraphPluginInstance {
-	options?: { colorGroups?: unknown };
+	options?: { colorGroups?: unknown } & Record<string, unknown>;
 	saveOptions?: () => void;
 }
 
@@ -269,6 +270,42 @@ export function openGlobalSearch(app: unknown, query: string): boolean {
 		const inst = plugin?.instance as { openGlobalSearch?: (q: string) => void } | undefined;
 		if (!plugin?.enabled || typeof inst?.openGlobalSearch !== "function") return false;
 		inst.openGlobalSearch(query);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+interface OptionsEngine {
+	getOptions?: () => unknown;
+	setOptions?: (options: Record<string, unknown>) => void;
+}
+
+/** The options an open graph view shows now (filters, display, forces, a local graph's depth), or null. */
+export function readGraphOptions(view: View): Record<string, unknown> | null {
+	try {
+		const v = view as GraphLikeView & { dataEngine?: OptionsEngine; engine?: OptionsEngine };
+		const engine = v.dataEngine ?? v.engine;
+		if (typeof engine?.getOptions !== "function") return null;
+		const o = engine.getOptions();
+		return isObject(o) ? o : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Puts some options into an open graph view; the others stay as they are.
+ * The view redraws itself and saves its own state. Returns false if the view's options are not reachable.
+ */
+export function setGraphOptions(view: View, options: Record<string, unknown>): boolean {
+	try {
+		const v = view as GraphLikeView & { dataEngine?: OptionsEngine; engine?: OptionsEngine };
+		const engine = v.dataEngine ?? v.engine;
+		if (typeof engine?.getOptions !== "function" || typeof engine.setOptions !== "function") return false;
+		const now = engine.getOptions();
+		if (!isObject(now)) return false;
+		engine.setOptions({ ...now, ...options });
 		return true;
 	} catch {
 		return false;
