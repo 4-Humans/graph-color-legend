@@ -270,6 +270,8 @@ export const ko: Strings = {
 	localAuto: "로컬 그래프를 전체 그래프처럼 색칠",
 	localAutoDesc: "자체 색상 그룹 없이 열린 로컬 그래프에 전체 그래프 그룹의 사본을 적용합니다. 자체 그룹이 있으면 그대로 둡니다. 끄면 범례가 버튼으로 제안합니다.",
 	aiHeading: "AI 에이전트용",
+	about: "정보",
+	madeBy: "제작: 4 Humans",
 	aiRule: "AI 에이전트를 위한 규칙",
 	aiRuleDesc: "AI 에이전트가 그래프에 색상 그룹을 추가한다면, 이 규칙으로 읽기 쉬운 이름과 잘 구별되는 색을 붙이게 할 수 있습니다. AGENTS.md, CLAUDE.md 또는 비슷한 파일에 붙여 넣으세요. 규칙은 에이전트가 읽도록 영어로 되어 있습니다.",
 	aiRuleCopy: "규칙 복사",

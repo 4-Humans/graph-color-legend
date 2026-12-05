@@ -273,6 +273,8 @@ export const en = {
 	localAuto: "Color local graphs like the global graph",
 	localAutoDesc: "A local graph that opens without color groups of its own gets a copy of the global graph’s groups. Its own groups, if it has any, are left alone. Off: the legend offers it with a button instead.",
 	aiHeading: "For AI agents",
+	about: "About",
+	madeBy: "Made by 4 Humans.",
 	aiRule: "Rule for your AI agent",
 	aiRuleDesc: "If an AI agent adds color groups to the graph, this rule teaches it to give them readable names and colors that are easy to tell apart. Paste it into AGENTS.md, CLAUDE.md or a similar file. The rule is in English, for the agent.",
 	aiRuleCopy: "Copy the rule",

@@ -268,6 +268,8 @@ export const zh: Strings = {
 	localAuto: "让局部关系图与全局关系图同色",
 	localAutoDesc: "打开时没有自己颜色分组的局部关系图，会得到全局关系图分组的一份副本。它自己的分组（如果有）不会被改动。关闭时，图例会用按钮提供此操作。",
 	aiHeading: "面向 AI 代理",
+	about: "关于",
+	madeBy: "由 4 Humans 制作。",
 	aiRule: "给 AI 代理的规则",
 	aiRuleDesc: "如果 AI 代理向关系图添加颜色分组，这条规则会教它为分组起易读的名称并选用易于区分的颜色。请把它粘贴到 AGENTS.md、CLAUDE.md 或类似文件中。规则为英文，供代理阅读。",
 	aiRuleCopy: "复制规则",

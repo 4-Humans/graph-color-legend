@@ -10,7 +10,7 @@
 		"lint": "eslint ."
 	},
 	"author": "4 Humans <support@4humans.io>",
-	"license": "MIT",
+	"license": "Apache-2.0",
 	"homepage": "https://github.com/4-Humans/graph-color-legend#readme",
 	"repository": {
 		"type": "git",

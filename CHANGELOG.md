@@ -2,6 +2,13 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 2.7.2 (2026-12-05)
+
+Who makes Graph Color Legend, said more clearly.
+
+- **New license.** Graph Color Legend is now under the Apache License 2.0 (it was MIT up to 2.7.1). The `NOTICE` file names who made it.
+- **About in the settings.** The settings end with the version of the plugin and who made it, with a link to [4humans.io](https://4humans.io).
+
 ## 2.7.1 (2026-11-27)
 
 A fix for how the legend makes room for the graph's settings.

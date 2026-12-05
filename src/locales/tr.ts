@@ -271,6 +271,8 @@ export const tr: Strings = {
 	localAuto: "Yerel grafikleri genel grafik gibi renklendir",
 	localAutoDesc: "Kendi renk grupları olmadan açılan yerel grafik, genel grafiğin gruplarının bir kopyasını alır. Kendi grupları varsa onlara dokunulmaz. Kapalıyken gösterge bunu bir düğmeyle önerir.",
 	aiHeading: "Yapay zekâ ajanları için",
+	about: "Hakkında",
+	madeBy: "4 Humans tarafından yapıldı.",
 	aiRule: "Yapay zekâ ajanınız için kural",
 	aiRuleDesc: "Bir yapay zekâ ajanı grafiğe renk grupları ekliyorsa, bu kural ona okunaklı adlar ve kolay ayırt edilen renkler vermeyi öğretir. Kuralı AGENTS.md, CLAUDE.md veya benzer bir dosyaya yapıştırın. Kural, ajan için İngilizcedir.",
 	aiRuleCopy: "Kuralı kopyala",

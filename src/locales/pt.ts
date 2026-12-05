@@ -275,6 +275,8 @@ export const pt: Strings = {
 	localAuto: "Colorir os grafos locais como o grafo global",
 	localAutoDesc: "Um grafo local que abre sem grupos de cor próprios recebe uma cópia dos grupos do grafo global. Os grupos próprios, se houver, não são alterados. Desativado: a legenda oferece isso com um botão.",
 	aiHeading: "Para agentes de IA",
+	about: "Sobre",
+	madeBy: "Feito por 4 Humans.",
 	aiRule: "Regra para o seu agente de IA",
 	aiRuleDesc: "Se um agente de IA adiciona grupos de cor ao grafo, esta regra o ensina a dar a eles nomes legíveis e cores fáceis de distinguir. Cole-a em AGENTS.md, CLAUDE.md ou um arquivo parecido. A regra está em inglês, para o agente.",
 	aiRuleCopy: "Copiar a regra",

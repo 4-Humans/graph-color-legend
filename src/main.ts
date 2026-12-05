@@ -1417,6 +1417,9 @@ export default class GraphColorLegendPlugin extends Plugin {
 	}
 }
 
+/** The site of 4 Humans, who make Graph Color Legend. */
+const SITE = "https://4humans.io";
+
 class GraphColorLegendSettingTab extends PluginSettingTab {
 	constructor(
 		app: App,
@@ -1510,7 +1513,24 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 				{ name: str.reset, desc: str.resetDesc, render: (setting: Setting) => this.fillReset(setting) },
 			],
 		});
+		items.push({
+			type: "group",
+			heading: str.about,
+			items: [{ name: this.aboutName(), desc: this.aboutDesc(), aliases: ["4 Humans"] }],
+		});
 		return items;
+	}
+
+	/** The last rows: which version this is and who made it. */
+	private aboutName(): string {
+		return `Graph Color Legend ${this.plugin.manifest.version}`;
+	}
+
+	private aboutDesc(): DocumentFragment {
+		return createFragment((f) => {
+			f.appendText(`${t().madeBy} `);
+			f.createEl("a", { text: "4humans.io", href: SITE });
+		});
 	}
 
 	setControlValue(key: string, value: unknown): Promise<void> {
@@ -1580,6 +1600,9 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		}
 		for (const q of queries) this.fillEntry(new Setting(containerEl).setName(q || "—"), q);
 		this.fillReset(new Setting(containerEl).setName(str.reset).setDesc(str.resetDesc));
+
+		new Setting(containerEl).setName(str.about).setHeading();
+		new Setting(containerEl).setName(this.aboutName()).setDesc(this.aboutDesc());
 	}
 
 	private entryQueries(): string[] {
