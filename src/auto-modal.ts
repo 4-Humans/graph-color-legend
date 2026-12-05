@@ -1,5 +1,5 @@
 import { App, Modal, Setting } from "obsidian";
-import { assign, AutoItem, AutoMode, AutoOption, bestOption, defaultChosen, listed, nextColor } from "./auto-groups";
+import { assign, AutoItem, AutoMode, AutoOption, bestOption, defaultChosen, listed, nextColor, shadeColors } from "./auto-groups";
 import type { ColorGroup } from "./graph-internals";
 import { t } from "./i18n";
 import { hexOf, PALETTE, parseHex } from "./modals";
@@ -114,6 +114,12 @@ export class AutoGroupsModal extends Modal {
 	 * when it has none yet, or when another item took its color while it was switched off.
 	 */
 	private colorOf(option: AutoOption, item: AutoItem): number {
+		if (item.family) {
+			const c = this.colors.get(item.query);
+			if (c !== undefined) return c;
+			this.shadeFamily(option, item.family);
+			return this.colors.get(item.query) ?? 0x888888;
+		}
 		const taken = this.takenColors(option, item);
 		let c = this.colors.get(item.query);
 		if (c === undefined || (taken.includes(c) && !this.manual.has(item.query))) {
@@ -121,6 +127,26 @@ export class AutoGroupsModal extends Modal {
 			this.colors.set(item.query, c);
 		}
 		return c;
+	}
+
+	/**
+	 * Shades of one color for every member of a tag family, chosen or not, so they stay the same while
+	 * members are switched on and off. The color comes first like any other group's; colors picked by hand stay.
+	 */
+	private shadeFamily(option: AutoOption, family: string): void {
+		const members = listed(option).filter((i) => i.family === family);
+		if (members.length === 0 || members.every((m) => this.colors.has(m.query))) return;
+		const inFamily = new Set(members.map((m) => m.query));
+		const chosen = this.chosenOf(option);
+		const taken = [...this.ctx.used];
+		for (const item of option.items) {
+			const c = this.colors.get(item.query);
+			if (c !== undefined && !inFamily.has(item.query) && chosen.has(item.query)) taken.push(c);
+		}
+		const shades = shadeColors(nextColor(PALETTE, taken, this.ctx.background), members.length, this.ctx.background);
+		members.forEach((m, i) => {
+			if (!this.manual.has(m.query)) this.colors.set(m.query, shades[i] ?? 0x888888);
+		});
 	}
 
 	/** The whole list again: after the way of grouping changed, or "show more". */

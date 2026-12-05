@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { assign, autoOptions, bestOption, colorDistance, contrast, defaultChosen, distinctColor, folderQuery, listed, nextColor, similarColors, visibleColors } from "./auto.bundle.mjs";
+import { assign, autoOptions, bestOption, colorDistance, contrast, defaultChosen, distinctColor, folderQuery, listed, nextColor, shadeColors, similarColors, visibleColors } from "./auto.bundle.mjs";
 import { matchNotes } from "./query.bundle.mjs";
 
 const note = (path, tags = [], frontmatter = null) => ({ id: path, path, name: path.split("/").pop(), tags, frontmatter });
@@ -90,6 +90,72 @@ assert.equal(option(autoOptions(input([...many("wiki", 9), note("a.md")])), "fol
 	const again = option(autoOptions(input(notes, { tags, existing: ["tag:#Work"] })), "tags");
 	assert.deepEqual(queries(again), ["tag:#home", "tag:#urgent"]);
 }
+
+// ---- nested tags: a family of shades, its members together, the top-level tag last ----
+{
+	const notes = [
+		...many("s", 5, ["gcm", "gcm/site"]),
+		...many("o", 3, ["gcm", "gcm/ooo"]),
+		...many("p", 2, ["gcm", "gcm/supply", "gcm/supply/china"]),
+		...many("g", 2, ["gcm"]),
+		...many("w", 4, ["work"]),
+	];
+	const ids = (tag) => notes.filter((n) => n.tags.includes(tag)).map((n) => n.id);
+	const tag = (name) => ({ query: `tag:#${name}`, ids: ids(name) });
+	const tags = ["gcm", "gcm/site", "gcm/ooo", "gcm/supply", "gcm/supply/china", "work"].map(tag);
+	const o = option(autoOptions(input(notes, { tags })), "tags");
+	// Members first (each takes its own notes), then the top-level tag for the rest; a deeper tag is not a member.
+	assert.deepEqual(queries(o), ["tag:#gcm/site", "tag:#gcm/ooo", "tag:#gcm/supply", "tag:#gcm", "tag:#work"]);
+	assert.deepEqual(
+		o.items.map((i) => i.family ?? null),
+		["tag:#gcm", "tag:#gcm", "tag:#gcm", "tag:#gcm", null],
+	);
+	const { counts, total } = assign(o, new Set(queries(o)));
+	assert.deepEqual(
+		["tag:#gcm/site", "tag:#gcm/ooo", "tag:#gcm/supply", "tag:#gcm", "tag:#work"].map((q) => counts.get(q)),
+		[5, 3, 2, 2, 4],
+	);
+	assert.equal(total, 16);
+	// Listed together, the family by all its notes; its top-level tag last.
+	assert.deepEqual(listed(o).map((i) => i.query), ["tag:#gcm/site", "tag:#gcm/ooo", "tag:#gcm/supply", "tag:#gcm", "tag:#work"]);
+
+	// Every note of the family in some member: the top-level tag is not offered.
+	const covered = notes.filter((n) => ["gcm/site", "gcm/ooo", "work"].some((t) => n.tags.includes(t)));
+	const ids2 = (t) => covered.filter((n) => n.tags.includes(t)).map((n) => n.id);
+	const tags2 = ["gcm", "gcm/site", "gcm/ooo", "work"].map((name) => ({ query: `tag:#${name}`, ids: ids2(name) }));
+	const o2 = option(autoOptions(input(covered, { tags: tags2 })), "tags");
+	assert.ok(!queries(o2).includes("tag:#gcm"));
+
+	// One nested tag is no family: the top-level tag stands for itself, as before.
+	const single = ["gcm", "gcm/site", "work"].map(tag);
+	const o3 = option(autoOptions(input(notes, { tags: single })), "tags");
+	assert.deepEqual(queries(o3), ["tag:#gcm", "tag:#work"]);
+	assert.ok(o3.items.every((i) => !i.family));
+
+	// Many nested tags: the largest MAX_SHADES get shades, the rest go to the top-level tag.
+	const wide = [];
+	for (let k = 0; k < 7; k++) wide.push(...many(`x${k}`, 7 - k, ["big", `big/t${k}`]));
+	const wideIds = (t) => wide.filter((n) => n.tags.includes(t)).map((n) => n.id);
+	const wideTags = ["big", ...Array.from({ length: 7 }, (_x, k) => `big/t${k}`), "other"].map((name) => ({ query: `tag:#${name}`, ids: wideIds(name) }));
+	const o4 = option(autoOptions(input(wide, { tags: wideTags })), "tags");
+	assert.deepEqual(queries(o4), ["tag:#big/t0", "tag:#big/t1", "tag:#big/t2", "tag:#big/t3", "tag:#big"]);
+}
+
+// ---- shades: one hue, all visible, none hard to tell from another ----------
+for (const background of [0xffffff, 0x1e1e1e]) {
+	for (const base of [0xe6194b, 0x4363d8, 0x3cb44b, 0x911eb4, 0xf58231]) {
+		for (const n of [2, 3, 4, 5]) {
+			const shades = shadeColors(base, n, background);
+			assert.equal(shades.length, n);
+			assert.equal(new Set(shades).size, n, `distinct ${base.toString(16)} ${n}`);
+			for (const c of shades) assert.ok(contrast(c, background) >= 2, `visible ${c.toString(16)} on ${background.toString(16)}`);
+			for (let i = 0; i < n; i++)
+				for (let j = i + 1; j < n; j++)
+					assert.ok(!similarColors(shades[i], shades[j]), `apart ${shades[i].toString(16)} ${shades[j].toString(16)}`);
+		}
+	}
+}
+assert.deepEqual(shadeColors(0x4363d8, 1, 0xffffff), [0x4363d8]);
 
 // ---- properties: one option per property, the widest first -----------------
 {
