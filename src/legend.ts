@@ -384,7 +384,7 @@ export class Legend {
 			return;
 		}
 		const doc = this.el.doc;
-		const host = this.host ?? (this.host = doc.createElement("div"));
+		const host = this.host ?? (this.host = parent.createDiv());
 		host.className = "gcl-front";
 		if (host.parentElement !== parent) {
 			// Back home first: the legend is moved with care (focus, scroll), its box is not.
