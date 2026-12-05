@@ -3,3 +3,12 @@ Copyright 2026 4 Humans (https://4humans.io)
 
 This product is made by 4 Humans and is licensed under the Apache License,
 Version 2.0 (see LICENSE). Versions up to 2.7.1 were released under the MIT License.
+
+Thanks for ideas. The plugin's code for these is our own, written following the sources;
+none of their code is included:
+- The palette of 17 colors is taken from "List of 20 Simple, Distinct Colors"
+  by Sasha Trubetskoy (https://sashamaps.net/docs/resources/20-colors/).
+- Colors are compared in the Oklab color space by Björn Ottosson
+  (https://bottosson.github.io/posts/oklab/).
+- Relative luminance and contrast follow the formulas of WCAG 2.2
+  (https://www.w3.org/TR/WCAG22/).

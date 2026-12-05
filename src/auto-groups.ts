@@ -14,6 +14,8 @@ export interface AutoItem {
 	query: string;
 	/** Notes without a color that this query matches. */
 	ids: string[];
+	/** The top-level tag (`tag:#a`) of a family of nested tags; its members get shades of one color. */
+	family?: string;
 }
 
 /** One way to color the graph. */
@@ -42,6 +44,8 @@ export const AUTO_MAX_DEFAULT = 12;
 /** A folder with this share of the notes is opened up, and its subfolders are suggested instead. */
 const DESCEND_SHARE = 0.8;
 const MAX_DEPTH = 6;
+/** At most this many nested tags of one family get shades of their own; more shades are hard to tell apart. */
+export const MAX_SHADES = 4;
 /** No more suggestions than this in one list (a vault can have thousands of tags). */
 const MAX_ITEMS = 300;
 
@@ -154,6 +158,47 @@ function rareBeforeCommon(items: AutoItem[]): AutoItem[] {
 	return out;
 }
 
+/** `tag:#a/b` -> "a/b" (null for anything else). */
+function tagName(query: string): string | null {
+	return query.startsWith("tag:#") ? query.slice(5) : null;
+}
+
+/**
+ * Items for coloring by tags. A top-level tag stands for itself (`tag:#a` covers `#a/b` too), unless it has
+ * two or more nested tags one level down: then it becomes a family. The largest nested tags (up to
+ * MAX_SHADES) are written first, each its own group, and the top-level tag after them takes the rest.
+ * The members of a family stand together and later get shades of one color.
+ */
+function tagItems(all: AutoItem[]): AutoItem[] {
+	const byName = new Map<string, AutoItem>();
+	for (const item of all) {
+		const name = tagName(item.query);
+		if (name !== null) byName.set(name.toLowerCase(), item);
+	}
+	const tops = largest(all.filter((i) => !(tagName(i.query) ?? "/").includes("/")));
+	const blocks = new Map<AutoItem, AutoItem[]>();
+	for (const top of tops) {
+		const prefix = (tagName(top.query) ?? "").toLowerCase() + "/";
+		const children = largest(
+			[...byName]
+				.filter(([name]) => name.startsWith(prefix) && !name.slice(prefix.length).includes("/"))
+				.map(([, item]) => item),
+		).slice(0, MAX_SHADES);
+		if (children.length < 2) {
+			blocks.set(top, [top]);
+			continue;
+		}
+		const family = top.query;
+		const members: AutoItem[] = children.map((c) => ({ query: c.query, ids: c.ids, family }));
+		const covered = new Set(children.flatMap((c) => c.ids));
+		// The top-level tag takes the notes no member took; it is left out when there are none.
+		if (top.ids.some((id) => !covered.has(id))) members.push({ query: top.query, ids: top.ids, family });
+		blocks.set(top, members);
+	}
+	// A rare tag before the common one it shares notes with, a whole family at a time.
+	return rareBeforeCommon(tops).flatMap((top) => blocks.get(top) ?? [top]);
+}
+
 function largest(items: AutoItem[]): AutoItem[] {
 	return [...items].sort((a, b) => b.ids.length - a.ids.length || a.query.localeCompare(b.query)).slice(0, MAX_ITEMS);
 }
@@ -183,9 +228,7 @@ export function autoOptions(input: AutoInput): AutoOption[] {
 	folders.items = fresh(folders.items);
 	out.push(folders);
 
-	// Top-level tags only: `tag:#a` already covers `#a/b`.
-	const tags = fresh(onlyFree(input.tags.filter((t) => !t.query.slice(5).includes("/")), input.free));
-	out.push({ mode: "tags", key: "", items: rareBeforeCommon(largest(tags)) });
+	out.push({ mode: "tags", key: "", items: tagItems(fresh(onlyFree(input.tags, input.free))) });
 
 	const byKey = new Map<string, AutoItem[]>();
 	for (const item of fresh(onlyFree(input.properties, input.free))) {
@@ -210,12 +253,39 @@ export function autoOptions(input: AutoInput): AutoOption[] {
 export function listed(option: AutoOption): AutoItem[] {
 	const { counts } = assign(option, new Set(option.items.map((i) => i.query)));
 	const n = (i: AutoItem) => counts.get(i.query) ?? 0;
-	return [...option.items].sort((a, b) => n(b) - n(a) || b.ids.length - a.ids.length || a.query.localeCompare(b.query));
+	const order = (a: AutoItem, b: AutoItem) => n(b) - n(a) || b.ids.length - a.ids.length || a.query.localeCompare(b.query);
+	// The members of a family stay together, the family placed by all the notes it colors; its top-level tag last.
+	const blocks = new Map<string, AutoItem[]>();
+	for (const item of option.items) {
+		const key = item.family ?? item.query;
+		const list = blocks.get(key);
+		if (list) list.push(item);
+		else blocks.set(key, [item]);
+	}
+	const total = (list: AutoItem[]) => list.reduce((sum, i) => sum + n(i), 0);
+	const sorted = [...blocks.values()].map((list) =>
+		[...list].sort((a, b) => Number(a.query === a.family) - Number(b.query === b.family) || order(a, b)),
+	);
+	sorted.sort((a, b) => total(b) - total(a) || order(a[0], b[0]));
+	return sorted.flat();
 }
 
-/** The groups switched on at first: the largest ones, a dozen at most. */
+/**
+ * The groups switched on at first: the largest ones, a dozen at most. A group that would color no note
+ * (every one of its notes is taken by a group before it) stays off: it would add an empty row and a color.
+ */
 export function defaultChosen(option: AutoOption): Set<string> {
-	return new Set(listed(option).slice(0, AUTO_MAX_DEFAULT).map((i) => i.query));
+	const queue = listed(option).map((i) => i.query);
+	const chosen = new Set(queue.splice(0, AUTO_MAX_DEFAULT));
+	for (;;) {
+		const { counts } = assign(option, chosen);
+		const empty = [...chosen].filter((q) => (counts.get(q) ?? 0) === 0);
+		if (empty.length === 0) return chosen;
+		for (const q of empty) chosen.delete(q);
+		// Room again: the next ones in line, which may color notes the dropped ones could not.
+		while (chosen.size < AUTO_MAX_DEFAULT && queue.length > 0) chosen.add(queue.shift() ?? "");
+		if (chosen.size === 0) return chosen;
+	}
 }
 
 /** How many notes each chosen group will color (first match wins, in writing order), and how many in all. */
@@ -273,6 +343,23 @@ function hslToRgb(h: number, s: number, l: number): number {
 		return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
 	};
 	return (f(0) << 16) | (f(8) << 8) | f(4);
+}
+
+function rgbToHsl(rgb: number): [number, number, number] {
+	const r = ((rgb >> 16) & 255) / 255;
+	const g = ((rgb >> 8) & 255) / 255;
+	const b = (rgb & 255) / 255;
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	const l = (max + min) / 2;
+	if (max === min) return [0, 0, l];
+	const d = max - min;
+	const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+	let h: number;
+	if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+	else if (max === g) h = ((b - r) / d + 2) * 60;
+	else h = ((r - g) / d + 4) * 60;
+	return [h, s, l];
 }
 
 // Colors are compared in OKLab, where equal distances look about equally different to the eye.
@@ -364,4 +451,69 @@ export function distinctColor(palette: number[], others: number[], background: n
 		if (gap > bestGap) [best, bestGap] = [c, gap];
 	}
 	return best;
+}
+
+/** Contrast each shade of a tag family should have against the graph's background. */
+const SHADE_CONTRAST = 3;
+
+/**
+ * `n` shades of one color for the members of a tag family: the same hue, lighter and darker, every one
+ * showing on the background and easy to tell from the others. The base color itself is one of them.
+ * From light to dark.
+ */
+export function shadeColors(base: number, n: number, background: number): number[] {
+	if (n <= 1) return [base];
+	const [h, sat] = rgbToHsl(base);
+	const s = Math.max(0.45, sat);
+	// Shades of one family sit next to each other, so each should stand out clearly from the background:
+	// 3:1 (WCAG non-text contrast) where the hue allows enough steps, else the plugin's usual minimum.
+	const lightness = (min: number) => {
+		const out: number[] = [];
+		for (let l = 0.2; l <= 0.86; l += 0.01) {
+			const c = hslToRgb(h, s, l);
+			if (contrast(c, background) >= min) out.push(c);
+		}
+		return out;
+	};
+	const clear = lightness(SHADE_CONTRAST);
+	const steps = clear.length >= n * 4 ? clear : lightness(MIN_CONTRAST);
+	if (steps.length === 0) return Array.from({ length: n }, () => base);
+	// Light to dark: the lightest step first.
+	steps.sort((a, b) => luminance(b) - luminance(a));
+	const pick: number[] = [];
+	for (let i = 0; i < n; i++) pick.push(steps[Math.round((i * (steps.length - 1)) / (n - 1))] ?? base);
+	// Put the base color in place of the shade closest to it, so the family keeps the color it was given.
+	let near = 0;
+	for (let i = 1; i < pick.length; i++) {
+		if (colorDistance(pick[i] ?? base, base) < colorDistance(pick[near] ?? base, base)) near = i;
+	}
+	const spaced = pick.every((c, i) => i === near || colorDistance(c, base) >= SIMILAR_DISTANCE);
+	if (spaced && contrast(base, background) >= MIN_CONTRAST) pick[near] = base;
+	// Few visible steps (a pale hue on a light theme): a shade that repeats or comes too close to another
+	// one is replaced by a neighboring hue of the same lightness, so no two members share a color.
+	for (let i = 0; i < pick.length; i++) {
+		const clash = (c: number) => pick.some((o, j) => j !== i && (o === c || similarColors(o, c)));
+		const c = pick[i] ?? base;
+		if (!clash(c)) continue;
+		const [, , l] = rgbToHsl(c);
+		for (let shift = 20; shift <= 180; shift += 20) {
+			const alt = [hslToRgb((h + shift) % 360, s, l), hslToRgb((h + 360 - shift) % 360, s, l)].find(
+				(x) => contrast(x, background) >= MIN_CONTRAST && !clash(x),
+			);
+			if (alt !== undefined) {
+				pick[i] = alt;
+				break;
+			}
+		}
+	}
+	return pick;
+}
+
+/** Positions for `k` of `n` shades, as far apart as they go: both ends first, then evenly between. */
+export function spreadSlots(k: number, n: number): number[] {
+	if (k <= 0) return [];
+	if (k === 1 || n <= 1) return [Math.floor((n - 1) / 2)].slice(0, k);
+	const out: number[] = [];
+	for (let i = 0; i < k; i++) out.push(Math.round((i * (n - 1)) / (k - 1)));
+	return out;
 }

@@ -8,7 +8,9 @@ import {
 	UNGROUPED,
 	rewriteRawGroups,
 	setLiveGroupColor,
+	readGraphOptions,
 	readLiveGroups,
+	setGraphOptions,
 	setLiveGroups,
 	setRawGroupColor,
 } from "./graph-internals";
@@ -28,6 +30,7 @@ import { queryKey } from "./query-match";
 import { addPending, diffGroups, groupsKey, RemovedGroup, withKept } from "./group-sync";
 import { RemovedGroupsModal } from "./removed-modal";
 import { NoteSearch } from "./note-search";
+import { currentValues, GraphOptions, optionsFor, partsOf, pickOptions, sanitizeOptions, sanitizeParts, ViewPart } from "./graph-views";
 
 export type Position = "top-left" | "top-right" | "bottom-left" | "bottom-right" | "free";
 export type LegendStyle = "list" | "compact";
@@ -73,8 +76,10 @@ export interface GraphColorLegendSettings {
 	showLegend: boolean;
 	/** Highlighting an entry also keeps the notes linked to it bright. */
 	neighbors: boolean;
-	/** Saved sets of color groups. */
+	/** Saved graph views (before 3.0: sets of color groups). */
 	presets: Preset[];
+	/** Name of the view every new local graph opens in; "" for none. */
+	localView: string;
 	/** Automatic copy of the global graph's color groups, offered back when they all disappear. */
 	groupsBackup: ColorGroup[];
 	/** The global graph's color groups as the plugin last saw them agreed on; null before the first look. */
@@ -98,14 +103,25 @@ export interface GraphColorLegendSettings {
 }
 
 
+/** Graph options as they were before a view was applied, per graph, and in the global graph's saved settings. */
+interface OptionsSnapshot {
+	views: { view: View; options: GraphOptions }[];
+	stored: GraphOptions | null;
+}
+
 interface GroupsSnapshot {
 	globalGroups: ColorGroup[] | null;
 	locals: { view: View; groups: ColorGroup[] }[];
 }
 
+/** A saved graph view. Views saved before 3.0 have no `parts` and hold only color groups. */
 export interface Preset {
 	name: string;
 	groups: ColorGroup[];
+	/** What the view holds; missing means color groups only. */
+	parts?: ViewPart[];
+	/** Filters, display, forces and a local graph's depth, as the graph keeps them. */
+	options?: GraphOptions;
 }
 
 const MAX_PRESETS = 50;
@@ -133,6 +149,7 @@ const DEFAULT_SETTINGS: GraphColorLegendSettings = {
 	showLegend: true,
 	neighbors: false,
 	presets: [],
+	localView: "",
 	groupsBackup: [],
 	knownGroups: null,
 	pendingRemoved: [],
@@ -225,7 +242,12 @@ function sanitizePresets(v: unknown): Preset[] {
 		const d = p as Record<string, unknown>;
 		const name = typeof d.name === "string" ? d.name.trim().slice(0, 100) : "";
 		if (!name || out.some((x) => x.name === name)) continue;
-		out.push({ name, groups: sanitizeGroupList(d.groups) });
+		const preset: Preset = { name, groups: sanitizeGroupList(d.groups) };
+		if (d.parts !== undefined) {
+			preset.parts = sanitizeParts(d.parts);
+			preset.options = sanitizeOptions(d.options);
+		}
+		out.push(preset);
 	}
 	return out;
 }
@@ -279,6 +301,7 @@ export function sanitizeSettings(raw: unknown): GraphColorLegendSettings {
 		showLegend: typeof d.showLegend === "boolean" ? d.showLegend : DEFAULT_SETTINGS.showLegend,
 		neighbors: typeof d.neighbors === "boolean" ? d.neighbors : DEFAULT_SETTINGS.neighbors,
 		presets: sanitizePresets(d.presets),
+		localView: typeof d.localView === "string" ? d.localView.slice(0, 100) : DEFAULT_SETTINGS.localView,
 		groupsBackup: sanitizeGroupList(d.groupsBackup),
 		knownGroups: Array.isArray(d.knownGroups) ? sanitizeGroupList(d.knownGroups) : null,
 		pendingRemoved: sanitizeRemoved(d.pendingRemoved),
@@ -316,6 +339,8 @@ export default class GraphColorLegendPlugin extends Plugin {
 	/** Groups from .obsidian/graph.json, used when the live graph state is not readable. */
 	fileGroups: ColorGroup[] | null = null;
 	private legends = new Map<ContentView, Legend>();
+	/** The settings tab: its lists (views, entries) are stored once and must be refreshed when they change. */
+	private settingTab: GraphColorLegendSettingTab | null = null;
 	/** Notes that give a legend entry its name (front matter `graph-legend`). */
 	legendNotes = new Map<string, LegendNote>();
 	private legendNotesTimer = 0;
@@ -328,7 +353,8 @@ export default class GraphColorLegendPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
-		this.addSettingTab(new GraphColorLegendSettingTab(this.app, this));
+		this.settingTab = new GraphColorLegendSettingTab(this.app, this);
+		this.addSettingTab(this.settingTab);
 		this.addCommands();
 
 		this.app.workspace.onLayoutReady(async () => {
@@ -600,7 +626,7 @@ export default class GraphColorLegendPlugin extends Plugin {
 				const legend = this.activeLegend();
 				if (!legend || this.settings.presets.length === 0) return false;
 				if (!checking) {
-					const choices = this.settings.presets.map((p) => ({ name: p.name, count: p.groups.length }));
+					const choices = this.settings.presets.map((p) => ({ name: p.name, summary: viewSummary(p) }));
 					new PresetSuggestModal(this.app, choices, (name) => void this.applyPreset(legend, name)).open();
 				}
 				return true;
@@ -935,18 +961,132 @@ export default class GraphColorLegendPlugin extends Plugin {
 		return reached;
 	}
 
-	async savePreset(name: string, groups: ColorGroup[]): Promise<void> {
+	/** Saves what the legend's graph shows now, only the chosen parts, under a name (a view of that name is replaced). */
+	async savePreset(name: string, legend: Legend, parts: ViewPart[], forLocal: boolean): Promise<void> {
+		const preset: Preset = {
+			name,
+			groups: parts.includes("colors") ? legend.currentGroups().map((g) => ({ ...g })) : [],
+			parts: [...parts],
+			options: pickOptions(readGraphOptions(legend.view), parts),
+		};
 		const list = this.settings.presets.filter((p) => p.name !== name);
-		list.push({ name, groups: groups.map((g) => ({ ...g })) });
+		list.push(preset);
 		this.settings.presets = list.slice(-MAX_PRESETS);
+		if (forLocal) this.settings.localView = name;
+		else if (this.settings.localView === name && legend.isLocal) this.settings.localView = "";
 		await this.saveSettingsQuiet();
-		new Notice(t().presetSaved(name), 4000);
+		this.refreshSettingsTab();
+		// In the legend itself, where the eye already is, not in the corner of the window.
+		legend.flash(t().presetSaved(name), false);
 	}
 
+	/** The graphs a view applied to this graph reaches: itself, and for the global graph every open global graph. */
+	private optionTargets(view: View, isLocal: boolean): View[] {
+		if (isLocal) return [view];
+		const out = [view];
+		for (const leaf of this.app.workspace.getLeavesOfType(GRAPH)) {
+			if (!leaf.isDeferred && leaf.view !== view) out.push(leaf.view);
+		}
+		return out;
+	}
+
+	/**
+	 * What the graphs a view reaches show now for the keys it changes, to put back on undo:
+	 * one entry per graph, and for the global graph its saved settings too.
+	 */
+	private snapshotOptions(view: View, isLocal: boolean, options: GraphOptions): OptionsSnapshot {
+		const views = this.optionTargets(view, isLocal).map((v) => ({ view: v, options: currentValues(readGraphOptions(v), options) }));
+		const inst = isLocal ? null : getGraphPluginInstance(this.app);
+		return { views, stored: inst?.options ? currentValues(inst.options, options) : null };
+	}
+
+	/** Puts a snapshot back: each graph its own values, and the global graph's saved settings. */
+	private restoreOptions(snap: OptionsSnapshot): boolean {
+		let reached = false;
+		for (const v of snap.views) if (Object.keys(v.options).length === 0 || setGraphOptions(v.view, v.options)) reached = true;
+		if (snap.stored) {
+			const inst = getGraphPluginInstance(this.app);
+			if (inst?.options) {
+				Object.assign(inst.options, snap.stored);
+				if (typeof inst.saveOptions === "function") inst.saveOptions();
+				reached = true;
+			}
+		}
+		return reached;
+	}
+
+	/** Puts options into a graph; for the global graph also into its saved settings and every open global graph. */
+	private putOptions(view: View, isLocal: boolean, options: GraphOptions): boolean {
+		if (Object.keys(options).length === 0) return true;
+		const targets = this.optionTargets(view, isLocal);
+		return this.restoreOptions({
+			views: targets.map((v) => ({ view: v, options })),
+			stored: isLocal ? null : options,
+		});
+	}
+
+	/** Applies a saved view to the legend's graph as one step to undo: only the parts the view holds change. */
 	async applyPreset(legend: Legend, name: string): Promise<void> {
 		const preset = this.settings.presets.find((p) => p.name === name);
 		if (!preset) return;
-		await this.changeGroups(legend, preset.groups.map((g) => ({ ...g })), t().stepPreset(name), t().presetApplied(name));
+		const view = legend.view;
+		const isLocal = legend.isLocal;
+		const withColors = partsOf(preset).includes("colors");
+		const nextGroups = preset.groups.map((g) => ({ ...g }));
+		const prevGroups = legend.currentGroups();
+		const nextOptions = optionsFor(preset.options ?? {}, isLocal);
+		const prevOptions = this.snapshotOptions(view, isLocal, nextOptions);
+		// The first groups of a graph that had none: undoing them leaves the saved copy as it was too.
+		const copyBefore =
+			withColors && !isLocal && prevGroups.length === 0 ? this.settings.groupsBackup.map((g) => ({ ...g })) : null;
+		const put = async (groups: ColorGroup[], putOptions: () => boolean): Promise<boolean> => {
+			let ok = true;
+			if (withColors) ok = await this.replaceGroups(view, isLocal, groups);
+			if (!putOptions()) ok = false;
+			return ok;
+		};
+		const forward = () => this.putOptions(view, isLocal, nextOptions);
+		const back = () => this.restoreOptions(prevOptions);
+		if (!(await put(nextGroups, forward))) {
+			new Notice(t().viewFailed, 8000);
+			return;
+		}
+		this.history.push({
+			label: t().stepPreset(name),
+			undo: async () => {
+				await put(prevGroups, back);
+				if (copyBefore) {
+					this.settings.groupsBackup = copyBefore.map((g) => ({ ...g }));
+					await this.saveSettingsQuiet();
+				}
+			},
+			redo: async () => {
+				await put(nextGroups, forward);
+			},
+		});
+		legend.flash(t().presetApplied(name), true);
+	}
+
+	/**
+	 * A local graph that just opened takes the view chosen for new local graphs, without a step to undo.
+	 * Its engine may be ready only a moment later (slower on a weak device), so this tries for up to ten seconds.
+	 */
+	private applyLocalView(view: View, tries = 50): void {
+		if (!view.containerEl.isConnected) return;
+		const preset = this.settings.presets.find((p) => p.name === this.settings.localView);
+		if (!preset) return;
+		const parts = partsOf(preset);
+		const options = optionsFor(preset.options ?? {}, true);
+		const needsOptions = Object.keys(options).length > 0;
+		// Ready when the graph lets the view in: its options for a view that has some, its color groups otherwise.
+		const ready = needsOptions ? readGraphOptions(view) !== null : readLiveGroups(view) !== null;
+		if (!ready && tries > 0) {
+			window.setTimeout(() => this.applyLocalView(view, tries - 1), 200);
+			return;
+		}
+		// Out of tries: the colors still go in (they have their own way into the graph); options only where reachable.
+		if (parts.includes("colors")) void this.replaceGroups(view, true, preset.groups.map((g) => ({ ...g })));
+		if (needsOptions) this.putOptions(view, true, options);
 	}
 
 	/** Keeps a copy of the global graph's color groups; never overwritten with an empty list. */
@@ -979,6 +1119,12 @@ export default class GraphColorLegendPlugin extends Plugin {
 		if (queries.length === known.length && queries.every((q, i) => q === known[i])) return;
 		this.settings.knownQueries = [...queries];
 		void this.saveData(this.settings);
+		this.refreshSettingsTab();
+	}
+
+	/** Settings on 1.13+ are kept as stored definitions: lists whose items came or went need them stored again. */
+	refreshSettingsTab(): void {
+		this.settingTab?.update();
 	}
 
 	async loadSettings(): Promise<void> {
@@ -1049,6 +1195,7 @@ export default class GraphColorLegendPlugin extends Plugin {
 		s.knownQueries = s.knownQueries.map(rewrite);
 		await this.loadFileGroups();
 		await this.saveSettingsAndRefresh();
+		this.refreshSettingsTab();
 		return reached;
 	}
 
@@ -1390,6 +1537,9 @@ export default class GraphColorLegendPlugin extends Plugin {
 		else new Notice(message, 5000);
 	}
 
+	/** Local graphs already seen, so the view for new local graphs is applied once per graph. */
+	private seenLocal = new WeakSet<View>();
+
 	/** Attach legends to graph views and drop the ones whose view is gone. */
 	private scan(): void {
 		const seen = new Set<ContentView>();
@@ -1404,6 +1554,10 @@ export default class GraphColorLegendPlugin extends Plugin {
 			const type = view.getViewType();
 			if (type !== GRAPH && type !== LOCAL_GRAPH) continue;
 			const isLocal = type === LOCAL_GRAPH;
+			if (isLocal && !this.seenLocal.has(view)) {
+				this.seenLocal.add(view);
+				if (this.settings.localView) this.applyLocalView(view);
+			}
 			if (isLocal && !this.settings.showInLocalGraph) continue;
 			seen.add(view);
 			if (!this.legends.has(view)) this.legends.set(view, new Legend(this, view, isLocal));
@@ -1415,6 +1569,21 @@ export default class GraphColorLegendPlugin extends Plugin {
 			}
 		}
 	}
+}
+
+/** What a saved view holds, in words: "Colors · Filters · Forces". */
+export function viewSummary(preset: Preset): string {
+	const str = t();
+	const names: Record<ViewPart, string> = {
+		colors: str.partColors,
+		filters: str.partFilters,
+		display: str.partDisplay,
+		forces: str.partForces,
+		depth: str.partDepth,
+	};
+	return partsOf(preset)
+		.map((p) => (p === "colors" ? `${names.colors} (${preset.groups.length})` : names[p]))
+		.join(" · ");
 }
 
 /** The site of 4 Humans, who make Graph Color Legend. */
@@ -1429,7 +1598,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
-	/** Toggles, sliders and the dropdown, described once for both ways of drawing the tab. */
+	/** Toggles, sliders and the dropdowns of the tab. */
 	private controls(): { key: ControlKey; name: string; desc: string; kind: "toggle" | "slider" | "dropdown"; min?: number; max?: number; step?: number }[] {
 		const str = t();
 		return [
@@ -1469,10 +1638,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		return key === "style" ? { list: str.styleList, compact: str.styleCompact } : this.positions();
 	}
 
-	/**
-	 * Obsidian 1.13 and later: settings described as data, so they show up in the settings search.
-	 * Older versions ignore this method and call display() below.
-	 */
+	/** Settings described as data, so they show up in the settings search. */
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const str = t();
 		const s = this.plugin.settings;
@@ -1494,14 +1660,20 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 			emptyState: str.presetsEmpty,
 			items: s.presets.map((preset) => ({
 				name: preset.name,
-				desc: str.presetGroups(preset.groups.length),
-				render: (setting: Setting) => this.fillPreset(setting, preset, false),
+				desc: viewSummary(preset),
+				render: (setting: Setting) => this.fillPreset(setting, preset),
 			})),
 			onDelete: (index: number) => {
 				const preset = s.presets[index];
 				if (preset) void this.deletePreset(preset);
 			},
 		});
+		if (s.presets.length > 0) {
+			items.push({
+				type: "group",
+				items: [{ name: str.localView, desc: str.localViewDesc, render: (setting: Setting) => this.fillLocalView(setting) }],
+			});
+		}
 		items.push({
 			type: "group",
 			heading: str.entries,
@@ -1567,52 +1739,9 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		);
 	}
 
-	/** Draw the tab again after a list changed (new Obsidian redraws the definitions, old calls display()). */
+	/** Draw the tab again after a list changed. */
 	private redraw(): void {
-		const tab = this as unknown as { update?: () => void };
-		if (typeof tab.update === "function") tab.update();
-		else this.display();
-	}
-
-	/** Obsidian before 1.13: the same settings drawn by hand. */
-	display(): void {
-		const { containerEl } = this;
-		const s = this.plugin.settings as unknown as Record<ControlKey, unknown>;
-		const str = t();
-		containerEl.empty();
-
-		for (const c of this.controls()) {
-			const setting = new Setting(containerEl).setName(c.name).setDesc(c.desc);
-			const save = async (v: unknown) => {
-				await this.setControlValue(c.key, v);
-			};
-			if (c.kind === "toggle") setting.addToggle((tg) => tg.setValue(s[c.key] === true).onChange(save));
-			else if (c.kind === "slider")
-				setting.addSlider((sl) => sl.setLimits(c.min ?? 0, c.max ?? 100, c.step ?? 1).setValue(Number(s[c.key])).onChange(save));
-			else setting.addDropdown((d) => d.addOptions(this.options(c.key)).setValue(String(s[c.key])).onChange(save));
-		}
-
-		new Setting(containerEl).setName(str.aiHeading).setHeading();
-		this.fillAgentRule(new Setting(containerEl).setName(str.aiRule).setDesc(str.aiRuleDesc));
-
-		new Setting(containerEl).setName(str.presets).setDesc(str.presetsDesc).setHeading();
-		if (this.plugin.settings.presets.length === 0) {
-			containerEl.createEl("p", { cls: "setting-item-description", text: str.presetsEmpty });
-		}
-		for (const preset of this.plugin.settings.presets) {
-			this.fillPreset(new Setting(containerEl).setDesc(str.presetGroups(preset.groups.length)), preset, true);
-		}
-
-		new Setting(containerEl).setName(str.entries).setDesc(str.entriesDesc).setHeading();
-		const queries = this.entryQueries();
-		if (queries.length === 0) {
-			containerEl.createEl("p", { cls: "setting-item-description", text: str.entriesEmpty });
-		}
-		for (const q of queries) this.fillEntry(new Setting(containerEl).setName(q || "—"), q);
-		this.fillReset(new Setting(containerEl).setName(str.reset).setDesc(str.resetDesc));
-
-		new Setting(containerEl).setName(str.about).setHeading();
-		new Setting(containerEl).setName(this.aboutName()).setDesc(this.aboutDesc());
+		this.update();
 	}
 
 	private entryQueries(): string[] {
@@ -1623,13 +1752,13 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 	private async deletePreset(preset: Preset): Promise<void> {
 		const s = this.plugin.settings;
 		s.presets = s.presets.filter((p) => p !== preset);
+		if (s.localView === preset.name) s.localView = "";
 		await this.plugin.saveSettingsQuiet();
 		this.redraw();
 	}
 
-	/** One saved set: its colors, its name (editable), and a delete button where the list has none. */
-	private fillPreset(setting: Setting, preset: Preset, withDelete: boolean): void {
-		const str = t();
+	/** One saved set: its colors and its name (editable). */
+	private fillPreset(setting: Setting, preset: Preset): void {
 		const s = this.plugin.settings;
 		const dots = setting.nameEl.createSpan({ cls: "gcl-preset-dots" });
 		for (const g of preset.groups.slice(0, 12)) {
@@ -1640,18 +1769,28 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 			tx.setValue(preset.name).onChange(async (v) => {
 				const name = v.trim().slice(0, 100);
 				if (!name || s.presets.some((p) => p !== preset && p.name === name)) return;
+				if (s.localView === preset.name) s.localView = name;
 				preset.name = name;
 				await this.plugin.saveSettingsQuiet();
 			}),
 		);
-		if (withDelete) {
-			setting.addExtraButton((b) =>
-				b
-					.setIcon("trash-2")
-					.setTooltip(str.presetDelete)
-					.onClick(() => void this.deletePreset(preset)),
-			);
-		}
+		// The list and the choice for new local graphs show the new name once typing is done (Enter or leaving the field).
+		setting.controlEl.querySelector("input")?.addEventListener("change", () => this.redraw());
+	}
+
+	/** The view every new local graph opens in. */
+	private fillLocalView(setting: Setting): void {
+		const str = t();
+		const s = this.plugin.settings;
+		setting.addDropdown((d) => {
+			d.addOption("", str.localViewNone);
+			for (const p of s.presets) d.addOption(p.name, p.name);
+			d.setValue(s.presets.some((p) => p.name === s.localView) ? s.localView : "");
+			d.onChange(async (v) => {
+				s.localView = v;
+				await this.plugin.saveSettingsQuiet();
+			});
+		});
 	}
 
 	/** One legend entry: color, own name and the eye. */
@@ -1715,7 +1854,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 				});
 				this.redraw();
 			});
-			// Red "destructive" look that works on every supported Obsidian version.
+			// Red "destructive" look.
 			b.buttonEl.addClass("mod-warning");
 		});
 	}

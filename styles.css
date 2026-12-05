@@ -22,6 +22,8 @@
 	-webkit-user-select: none;
 	touch-action: manipulation;
 }
+/* Never narrower than its header: every header button stays inside, even after a drag made it narrow. */
+.gcl-legend { min-width: min-content; }
 .gcl-legend.is-empty-local { display: none; }
 /* Size set by dragging an edge (kept apart for the global and the local graph). */
 .gcl-legend.has-width { width: var(--gcl-width); max-width: calc(100% - 72px); }
@@ -205,6 +207,9 @@
 .gcl-settings-swatch { display: inline-block; margin-right: var(--size-4-2); vertical-align: middle; }
 .gcl-modal-desc { color: var(--text-muted); margin-top: 0; }
 .gcl-rename-input { width: 100%; }
+/* The name field of a new view takes the whole row: it has no label of its own. */
+.gcl-name-row .setting-item-info { display: none; }
+.gcl-name-row .setting-item-control { flex: 1 1 auto; }
 
 /* Phones: bigger touch targets, narrower panel. */
 .is-mobile .gcl-legend { max-width: calc(100% - 72px); }

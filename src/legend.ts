@@ -5,10 +5,11 @@ import { AutoGroupsModal } from "./auto-modal";
 import { legendText } from "./ai-text";
 import { EntryModal } from "./entry-modal";
 import { folderEntries, type FolderEntry } from "./folders";
-import { ColorGroup, getRenderer, GraphNode, hoveredNode, nodeRgb, openGlobalSearch, readLiveGroups, UNGROUPED } from "./graph-internals";
+import { ColorGroup, getRenderer, GraphNode, hoveredNode, nodeRgb, openGlobalSearch, readGraphOptions, readLiveGroups, UNGROUPED } from "./graph-internals";
 import { GroupColorModal, NewGroupModal, NotesModal, PALETTE, PathsModal, PresetNameModal } from "./modals";
 import { matchNotes, NoteInfo } from "./query-match";
 import { HighlightSpec } from "./highlight";
+import { optionsFor, partsOf, sameOptions } from "./graph-views";
 import { t } from "./i18n";
 import type GraphColorLegendPlugin from "./main";
 import type { SearchScope } from "./main";
@@ -588,10 +589,10 @@ export class Legend {
 		if (s.collapsed) return;
 
 		this.addHistoryButtons(header);
+		this.addPresetButton(header);
 
 		if (this.editing) {
 			this.addBulkButtons(header);
-			this.addPresetButton(header);
 			this.addImageButton(header);
 		}
 
@@ -990,23 +991,27 @@ export class Legend {
 		exit.addEventListener("click", () => this.toggleFocus());
 	}
 
-	/** Sets of color groups: apply one, or save the current groups as a new set. */
+	/** Saved graph views: apply one, or save what the graph shows now as a new view. */
 	private addPresetButton(header: HTMLElement): void {
 		const str = t();
 		const btn = header.createEl("button", { cls: "gcl-icon-button gcl-presets clickable-icon" });
-		setIcon(btn, "palette");
+		setIcon(btn, "bookmark");
 		btn.setAttr("aria-label", str.presets);
 		setTooltip(btn, str.presets);
 		btn.addEventListener("click", (e) => {
 			const menu = new Menu();
-			const presets = this.plugin.settings.presets;
-			const now = JSON.stringify(this.groups.map((g) => [g.query, g.rgb]));
+			const s = this.plugin.settings;
+			const presets = s.presets;
+			const nowGroups = JSON.stringify(this.groups.map((g) => [g.query, g.rgb]));
+			const nowOptions = readGraphOptions(this.view);
 			for (const p of presets) {
-				const current = JSON.stringify(p.groups.map((g) => [g.query, g.rgb])) === now;
+				const parts = partsOf(p);
+				const sameGroups = !parts.includes("colors") || JSON.stringify(p.groups.map((g) => [g.query, g.rgb])) === nowGroups;
+				const current = sameGroups && sameOptions(nowOptions, optionsFor(p.options ?? {}, this.isLocal));
 				menu.addItem((item) =>
 					item
 						.setTitle(p.name)
-						.setIcon(current ? "check" : "palette")
+						.setIcon(current ? "check" : "bookmark")
 						.onClick(() => void this.plugin.applyPreset(this, p.name)),
 				);
 			}
@@ -1014,10 +1019,15 @@ export class Legend {
 			menu.addItem((item) =>
 				item
 					.setTitle(str.presetSave)
-					.setIcon("save")
+					.setIcon("bookmark-plus")
 					.onClick(() => {
-						const groups = this.currentGroups();
-						new PresetNameModal(this.plugin.app, presets.map((p) => p.name), (name) => void this.plugin.savePreset(name, groups)).open();
+						new PresetNameModal(
+							this.plugin.app,
+							presets.map((p) => p.name),
+							this.isLocal,
+							this.isLocal ? s.localView : "",
+							(name, parts, forLocal) => void this.plugin.savePreset(name, this, parts, forLocal),
+						).open();
 					}),
 			);
 			this.plugin.showMenu(menu, e);

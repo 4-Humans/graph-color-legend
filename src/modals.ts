@@ -1,4 +1,5 @@
-import { App, Modal, Setting, SuggestModal, TFile } from "obsidian";
+import { App, ButtonComponent, Modal, Setting, SuggestModal, TFile } from "obsidian";
+import { VIEW_PARTS, type ViewPart } from "./graph-views";
 import { openGlobalSearch } from "./graph-internals";
 import { t } from "./i18n";
 
@@ -122,12 +123,17 @@ export class NewGroupModal extends Modal {
 	}
 }
 
-/** Name for a new set of color groups. Saving under an existing name replaces that set. */
+/**
+ * Name and parts of a new graph view. Saving under an existing name replaces that view.
+ * On a local graph the view can also become the one every new local graph opens in.
+ */
 export class PresetNameModal extends Modal {
 	constructor(
 		app: App,
 		private existing: string[],
-		private onSave: (name: string) => void,
+		private isLocal: boolean,
+		private localView: string,
+		private onSave: (name: string, parts: ViewPart[], forLocal: boolean) => void,
 	) {
 		super(app);
 	}
@@ -139,33 +145,81 @@ export class PresetNameModal extends Modal {
 		contentEl.addClass("gcl-modal");
 		contentEl.createEl("p", { cls: "gcl-modal-desc", text: str.presetSaveDesc });
 		let name = "";
+		const parts = new Set<ViewPart>(VIEW_PARTS.filter((p) => p !== "depth" || this.isLocal));
+		let forLocal = false;
 		const warn = contentEl.createDiv({ cls: "gcl-preview-warning is-hidden" });
+		let saveButton: ButtonComponent | null = null;
+		const refresh = () => {
+			const v = name.trim();
+			const clash = this.existing.includes(v);
+			const none = parts.size === 0;
+			warn.setText(none ? str.viewNoParts : clash ? str.presetReplace(v) : "");
+			warn.toggleClass("is-hidden", !none && !clash);
+			saveButton?.setDisabled(!v || none);
+		};
 		const save = () => {
 			const v = name.trim().slice(0, 100);
-			if (!v) return;
+			if (!v || parts.size === 0) return;
 			this.close();
-			this.onSave(v);
+			this.onSave(
+				v,
+				VIEW_PARTS.filter((p) => parts.has(p)),
+				forLocal,
+			);
 		};
-		new Setting(contentEl)
-			.addText((text) => {
-				text.setPlaceholder(str.presetNamePlaceholder);
-				text.inputEl.addClass("gcl-rename-input");
-				text.onChange((v) => {
-					name = v;
-					const clash = this.existing.includes(v.trim());
-					warn.setText(clash ? str.presetReplace(v.trim()) : "");
-					warn.toggleClass("is-hidden", !clash);
-				});
-				text.inputEl.addEventListener("keydown", (e) => {
-					if (e.key === "Enter") {
-						e.preventDefault();
-						save();
-					}
-				});
-				window.setTimeout(() => text.inputEl.focus(), 0);
-			})
-			.addButton((b) => b.setButtonText(str.save).setCta().onClick(save));
+		const nameRow = new Setting(contentEl).addText((text) => {
+			text.setPlaceholder(str.presetNamePlaceholder);
+			text.inputEl.addClass("gcl-rename-input");
+			text.onChange((v) => {
+				name = v;
+				refresh();
+			});
+			text.inputEl.addEventListener("keydown", (e) => {
+				if (e.key === "Enter") {
+					e.preventDefault();
+					save();
+				}
+			});
+			window.setTimeout(() => text.inputEl.focus(), 0);
+		});
+		nameRow.settingEl.addClass("gcl-name-row");
+		const labels: Record<ViewPart, [string, string]> = {
+			colors: [str.partColors, str.partColorsDesc],
+			filters: [str.partFilters, str.partFiltersDesc],
+			display: [str.partDisplay, str.partDisplayDesc],
+			forces: [str.partForces, str.partForcesDesc],
+			depth: [str.partDepth, str.partDepthDesc],
+		};
+		for (const part of VIEW_PARTS) {
+			if (part === "depth" && !this.isLocal) continue;
+			const [title, desc] = labels[part];
+			new Setting(contentEl)
+				.setName(title)
+				.setDesc(desc)
+				.addToggle((tg) =>
+					tg.setValue(parts.has(part)).onChange((on) => {
+						if (on) parts.add(part);
+						else parts.delete(part);
+						refresh();
+					}),
+				);
+		}
+		if (this.isLocal) {
+			new Setting(contentEl)
+				.setName(str.viewForLocal)
+				.setDesc(this.localView ? str.viewForLocalNow(this.localView) : str.viewForLocalDesc)
+				.addToggle((tg) =>
+					tg.setValue(false).onChange((on) => {
+						forLocal = on;
+					}),
+				);
+		}
 		contentEl.appendChild(warn);
+		new Setting(contentEl).addButton((b) => {
+			saveButton = b;
+			b.setButtonText(str.save).setCta().onClick(save);
+		});
+		refresh();
 	}
 
 	onClose(): void {
@@ -273,10 +327,10 @@ export class PathsModal extends Modal {
 
 export interface PresetChoice {
 	name: string;
-	count: number;
+	summary: string;
 }
 
-/** Command palette: pick a set of color groups to apply. */
+/** Command palette: pick a graph view to apply. */
 export class PresetSuggestModal extends SuggestModal<PresetChoice> {
 	constructor(
 		app: App,
@@ -294,7 +348,7 @@ export class PresetSuggestModal extends SuggestModal<PresetChoice> {
 
 	renderSuggestion(p: PresetChoice, el: HTMLElement): void {
 		el.createDiv({ text: p.name });
-		el.createEl("small", { cls: "gcl-preview-count", text: t().presetGroups(p.count) });
+		el.createEl("small", { cls: "gcl-preview-count", text: p.summary });
 	}
 
 	onChooseSuggestion(p: PresetChoice): void {
