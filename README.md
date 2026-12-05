@@ -29,6 +29,8 @@ Your graph is a map of your notes. This is its legend and control panel.
 
 ![Pointing at a node lights up its row in the legend](screenshots/screenshot-node.png)
 
+![Saving the look of the graph as a view](screenshots/screenshot-views.png)
+
 ## Names in the legend
 
 Added a new color group? Give it a name: rename the entry in the legend, or describe the group in a note. A group without a name shows its query in italics, and its menu offers "Give it a name".
