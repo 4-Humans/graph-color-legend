@@ -8,6 +8,7 @@
  *
  * Nothing is added to the graph but a child of the node's own circle, which goes with the node.
  */
+import { Platform } from "obsidian";
 import { GraphNode, GraphRenderer } from "./graph-internals";
 
 /** Ring around the dot, in radii of the dot: inner and outer edge (chosen on the live graph). */
@@ -15,10 +16,21 @@ export const RING_INNER = 1.55;
 export const RING_OUTER = 2.1;
 /** At most this many other groups in a ring; more are left out. */
 export const RING_MAX = 6;
-/** Below this radius on screen (px) the dot is too small for a ring. */
+/** Below this radius on screen (device px) the dot is too small for a ring. */
 const RING_MIN_PX = 4;
 /** Gap between the pieces of a ring, in radians. */
 const RING_GAP = 0.18;
+/**
+ * On phones and tablets the whole graph fits a narrow screen, so its dots are small, and a ring measured
+ * in radii of the dot gets too thin to see. There the ring keeps at least this width and this distance
+ * from its dot, in px of the screen, however small the dot is.
+ */
+const MOBILE_RING_MIN_WIDTH_PX = 3;
+const MOBILE_RING_MIN_GAP_PX = 1.5;
+/** Below this radius on a phone's screen (px) the dot is too small for a ring of that size. */
+const MOBILE_RING_MIN_DOT_PX = 1.5;
+/** The sizes above follow the zoom in steps of this ratio, so a ring is not redrawn on every frame of a zoom. */
+const ZOOM_STEP = 1.05;
 
 /** Pulse of the shared groups: the UI library's timing (1200 ms, ease-in-out); alpha low and high. */
 const PULSE_MS = 1200;
@@ -203,12 +215,23 @@ export class NodeMarks {
 			const r = dot.r;
 			const t = circle.worldTransform;
 			const scale = t ? Math.hypot(t.a, t.b) : 1;
-			if (r * scale < RING_MIN_PX) return;
+			let inner = r * RING_INNER;
+			let outer = r * RING_OUTER;
+			if (Platform.isMobile) {
+				// The graph draws in device pixels: px of the screen per unit of the circle.
+				const perUnit = scale / (window.devicePixelRatio || 1);
+				if (!(r * perUnit >= MOBILE_RING_MIN_DOT_PX)) return;
+				const stepped = Math.pow(ZOOM_STEP, Math.round(Math.log(perUnit) / Math.log(ZOOM_STEP)));
+				inner = Math.max(inner, r + MOBILE_RING_MIN_GAP_PX / stepped);
+				outer = Math.max(outer, inner + MOBILE_RING_MIN_WIDTH_PX / stepped);
+			} else if (r * scale < RING_MIN_PX) {
+				return;
+			}
 			ring.visible = true;
-			const key = `${colors.join(",")}|${r.toFixed(3)}|${dot.cx.toFixed(2)},${dot.cy.toFixed(2)}`;
+			const key = `${colors.join(",")}|${inner.toFixed(3)}|${outer.toFixed(3)}|${dot.cx.toFixed(2)},${dot.cy.toFixed(2)}`;
 			if (ring.gclKey === key) return;
 			ring.gclKey = key;
-			drawRing(ring, dot.cx, dot.cy, r, colors);
+			drawRing(ring, dot.cx, dot.cy, inner, outer, colors);
 		} catch {
 			this.ringsOk = false;
 			if (ring && !ring.destroyed) ring.visible = false;
@@ -252,9 +275,7 @@ function measureDot(circle: Drawable): { cx: number; cy: number; r: number } | n
 }
 
 /** One piece per color, clockwise from the top, with a small gap between pieces. */
-function drawRing(g: Drawable, cx: number, cy: number, r: number, colors: number[]): void {
-	const inner = r * RING_INNER;
-	const outer = r * RING_OUTER;
+function drawRing(g: Drawable, cx: number, cy: number, inner: number, outer: number, colors: number[]): void {
 	const n = colors.length;
 	const gap = n > 1 ? RING_GAP : 0;
 	const top = -Math.PI / 2;
