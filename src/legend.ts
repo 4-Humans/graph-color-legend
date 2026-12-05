@@ -266,8 +266,21 @@ export class Legend {
 		if (on && !this.coveredFromOutside(leaf)) on = false;
 		if (on === this.front) return;
 		this.front = on;
-		leaf.toggleClass("gcl-leaf-front", on);
+		for (const el of this.raised) el.removeClass("gcl-raise");
+		this.raised = [];
+		this.el.doc.body.toggleClass("gcl-legend-front", on);
+		if (!on) return;
+		// The tab is a layer of its own, and so may be what holds it: on phones the main area fades out
+		// under the bottom bar (a mask), which makes it a layer too. Each of them is raised, or the tab stays under.
+		for (let el: HTMLElement | null = leaf; el && el !== this.el.doc.body; el = el.parentElement) {
+			if (el === leaf || makesLayer(el)) {
+				el.addClass("gcl-raise");
+				this.raised.push(el);
+			}
+		}
 	}
+
+	private raised: HTMLElement[] = [];
 
 	/** Something that is not part of this graph tab lies over the legend. */
 	private coveredFromOutside(leaf: HTMLElement): boolean {
@@ -2641,4 +2654,24 @@ export class Legend {
 		if (!r) return;
 		this.plugin.highlighter.set(r, spec);
 	}
+}
+
+/** The element starts a layer of its own (a stacking context) that can be raised with z-index. */
+function makesLayer(el: HTMLElement): boolean {
+	const s = el.win.getComputedStyle(el);
+	if (s.position === "static") return false;
+	if (s.zIndex !== "auto") return true;
+	const none = (v: string): boolean => v === "" || v === "none" || v === "normal" || v === "auto";
+	return (
+		!none(s.transform) ||
+		!none(s.filter) ||
+		!none(s.backdropFilter) ||
+		!none(s.perspective) ||
+		!none(s.clipPath) ||
+		!none(s.maskImage) ||
+		!none(s.mixBlendMode) ||
+		s.isolation === "isolate" ||
+		parseFloat(s.opacity) < 1 ||
+		/paint|layout|strict|content/.test(s.contain)
+	);
 }

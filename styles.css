@@ -646,4 +646,6 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 .gcl-node-line:empty { display: none; }
 
 /* 3.1.0: the legend in use comes above panels of other plugins floating over the graph (see Legend.setFront). */
-.workspace-leaf.gcl-leaf-front { z-index: calc(var(--layer-popover) - 1); }
+.gcl-raise.gcl-raise { z-index: calc(var(--layer-popover) - 1); }
+/* The bottom bar of phones stays above the raised graph. */
+body.gcl-legend-front .mobile-navbar { z-index: var(--layer-popover); }
