@@ -177,6 +177,9 @@ export class Legend {
 	/** The line under the rows: which group gave the note its color, and which others it is in. */
 	private nodeHoverLine = "";
 	private nodeLineEl: HTMLElement | null = null;
+	/** What the node rows were worked out for: the node, the group matches and the drawn legend. */
+	private nodeHoverKey = "";
+	private matchVersion = 0;
 	private nodeHoverFrame = 0;
 	private nodeHoverTimer = 0;
 	private autoFor: NoteInfo[] | null = null;
@@ -277,6 +280,7 @@ export class Legend {
 		this.matchKey = key;
 		this.notes = collectNotes(this.plugin.app, r);
 		this.groupMatches = groups.map((g) => matchNotes(g.query, this.notes));
+		this.matchVersion++;
 		this.attrs = s.showTags || s.showProperties ? collectAttributes(this.plugin.app, this.notes) : EMPTY_ATTRS;
 		this.folders = s.showFolders ? folderEntries(this.notes) : [];
 		this.foldersKey = JSON.stringify(this.folders.map((f) => [f.query, f.ids.length]));
@@ -484,6 +488,7 @@ export class Legend {
 		]);
 		if (!force && sig === this.signature) {
 			this.reapplyHighlight();
+			this.resyncNodeHover();
 			return;
 		}
 		this.signature = sig;
@@ -498,6 +503,7 @@ export class Legend {
 		for (const q of [...this.linked]) if (!this.selected.has(q)) this.linked.delete(q);
 		this.render();
 		this.applyHighlight();
+		this.resyncNodeHover();
 	}
 
 	private groupEntries(): Entry[] {
@@ -2277,12 +2283,46 @@ export class Legend {
 		const s = this.plugin.settings;
 		const node = s.nodeHover && s.showLegend && !s.collapsed && !this.drag ? hoveredNode(this.view) : null;
 		if (!node) {
+			this.nodeHoverKey = "";
 			this.setNodeHover([]);
 			return;
 		}
-		const queries = this.rowQueries(node);
-		const also = node.type === "tag" ? [] : this.otherGroups(node, queries);
-		this.setNodeHover(queries, also, node.type === "tag" ? "" : this.nodeLine(node, queries, also));
+		// Pointer moves over the same node change nothing: skip the work until the node or the groups change.
+		const key = `${node.id}\n${this.matchVersion}\n${this.signature}`;
+		if (key === this.nodeHoverKey) return;
+		this.nodeHoverKey = key;
+		if (node.type === "tag") {
+			this.setNodeHover(this.rowQueries(node));
+			return;
+		}
+		const own = this.coloringGroup(node);
+		const queries = own ? [own] : this.rowQueries(node);
+		const also = this.otherGroups(node, queries);
+		this.setNodeHover(queries, also, this.nodeLine(node, queries, also));
+	}
+
+	/** After the groups or the notes change: work the rows of the node under the pointer out again. */
+	private resyncNodeHover(): void {
+		if (this.nodeHoverQueries.length === 0) return;
+		this.nodeHoverKey = "";
+		this.syncNodeHover();
+	}
+
+	/**
+	 * The group that gives the node its color: the first group of the node's color whose query matches the note,
+	 * as the graph applies them. Null when the legend cannot read the queries; then every group of that color is lit.
+	 */
+	private coloringGroup(node: GraphNode): string | null {
+		const rgb = nodeRgb(node);
+		if (rgb === null) return null;
+		for (let i = 0; i < this.groups.length; i++) {
+			const g = this.groups[i];
+			const m = this.groupMatches[i];
+			if (!g) continue;
+			if (m === null || m === undefined) return null;
+			if (m.has(node.id)) return g.rgb === rgb ? g.query : null;
+		}
+		return null;
 	}
 
 	/** The legend rows a node belongs to: its tag, its color group (every group of that color), or "No group". */
@@ -2340,7 +2380,7 @@ export class Legend {
 		window.clearTimeout(this.nodeHoverTimer);
 		const wanted = new Set(on ? this.nodeHoverQueries : []);
 		const also = new Set(on ? this.nodeHoverAlso : []);
-		const colors = new Map(this.groups.map((g) => [g.query, g.rgb] as const));
+		const colors = this.groupColors();
 		let first: HTMLElement | null = null;
 		for (const row of Array.from(body.querySelectorAll<HTMLElement>(".gcl-row"))) {
 			const q = row.dataset.query ?? "";
@@ -2349,12 +2389,22 @@ export class Legend {
 			row.toggleClass("is-node-hover", hit);
 			row.toggleClass("is-node-also", pulse);
 			const rgb = colors.get(q);
-			if (pulse && rgb !== undefined) row.setCssProps({ "--gcl-also": rgbToHex(rgb) });
+			row.setCssProps({ "--gcl-also": pulse && rgb !== undefined ? rgbToHex(rgb) : "" });
 			if (hit && !first) first = row;
 		}
 		if (!first || !reveal) return;
 		const row = first;
 		this.nodeHoverTimer = window.setTimeout(() => this.revealRow(row), NODE_HOVER_SCROLL_MS);
+	}
+
+	private colorsFor: ColorGroup[] | null = null;
+	private colorsMap = new Map<string, number>();
+	private groupColors(): Map<string, number> {
+		if (this.colorsFor !== this.groups) {
+			this.colorsFor = this.groups;
+			this.colorsMap = new Map(this.groups.map((g) => [g.query, g.rgb] as const));
+		}
+		return this.colorsMap;
 	}
 
 	private revealRow(row: HTMLElement): void {

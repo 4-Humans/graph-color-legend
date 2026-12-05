@@ -264,7 +264,7 @@ export const zh: Strings = {
 	autoCreated: (n: number) => `已创建颜色分组：${n} 个。`,
 	stepAuto: (n: number) => `新颜色分组：${n} 个`,
 	nodeHover: "显示指针下节点所属的分组",
-	nodeHoverDesc: "指向关系图中的节点，图例中对应的行会亮起：它的颜色分组、标签或“无分组”。与高亮一样使用关系图的内部状态。在手机上不可用。 笔记所属的其他颜色分组会以各自的颜色闪烁；如果系统开启了减少动态效果，则保持常亮。",
+	nodeHoverDesc: "指向关系图中的节点，图例中对应的行会亮起：它的颜色分组、标签或“无分组”。与高亮一样使用关系图的内部状态。在手机上不可用。笔记所属的其他颜色分组会以各自的颜色闪烁；如果系统开启了减少动态效果，则保持常亮。",
 	nodeColorFrom: (note: string, group: string) => `${note}：颜色来自 ${group}`,
 	nodeAlsoIn: (groups: string) => `也属于 ${groups}`,
 	// 2.7.0
