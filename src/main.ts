@@ -976,7 +976,8 @@ export default class GraphColorLegendPlugin extends Plugin {
 		else if (this.settings.localView === name && legend.isLocal) this.settings.localView = "";
 		await this.saveSettingsQuiet();
 		this.refreshSettingsTab();
-		new Notice(t().presetSaved(name), 4000);
+		// In the legend itself, where the eye already is, not in the corner of the window.
+		legend.flash(t().presetSaved(name), false);
 	}
 
 	/** The graphs a view applied to this graph reaches: itself, and for the global graph every open global graph. */

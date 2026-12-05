@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { assign, autoOptions, bestOption, colorDistance, contrast, defaultChosen, distinctColor, folderQuery, listed, nextColor, shadeColors, similarColors, visibleColors } from "./auto.bundle.mjs";
+import { assign, autoOptions, bestOption, colorDistance, contrast, defaultChosen, distinctColor, folderQuery, listed, nextColor, shadeColors, similarColors, spreadSlots, visibleColors } from "./auto.bundle.mjs";
 import { matchNotes } from "./query.bundle.mjs";
 
 const note = (path, tags = [], frontmatter = null) => ({ id: path, path, name: path.split("/").pop(), tags, frontmatter });
@@ -326,4 +326,26 @@ for (const base of [0xffe119, 0xbfef45, 0xaaffc3, 0x42d4f4]) {
 		for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) assert.ok(!similarColors(shades[i], shades[j]));
 	}
 }
+// ---- a group that would color no note stays off at first --------------------
+{
+	// Every note with #area/garden or #area/travel also has #area/home or #area/work, which come first.
+	const o = {
+		mode: "tags",
+		key: "",
+		items: [
+			{ query: "tag:#area/home", ids: ["a", "b"], family: "tag:#area" },
+			{ query: "tag:#area/work", ids: ["a", "c"], family: "tag:#area" },
+			{ query: "tag:#area/garden", ids: ["b"], family: "tag:#area" },
+			{ query: "tag:#area/travel", ids: ["c"], family: "tag:#area" },
+		],
+	};
+	const chosen = defaultChosen(o);
+	assert.deepEqual([...chosen].sort(), ["tag:#area/home", "tag:#area/work"]);
+	assert.equal(assign(o, chosen).total, 3);
+}
+assert.deepEqual(spreadSlots(2, 4), [0, 3]);
+assert.deepEqual(spreadSlots(3, 4), [0, 2, 3]);
+assert.deepEqual(spreadSlots(4, 4), [0, 1, 2, 3]);
+assert.deepEqual(spreadSlots(1, 4), [1]);
+assert.deepEqual(spreadSlots(0, 4), []);
 console.log("shades: ok");

@@ -1,5 +1,5 @@
 import { App, Modal, Setting } from "obsidian";
-import { assign, AutoItem, AutoMode, AutoOption, bestOption, defaultChosen, listed, nextColor, shadeColors } from "./auto-groups";
+import { assign, AutoItem, AutoMode, AutoOption, bestOption, defaultChosen, listed, nextColor, shadeColors, spreadSlots } from "./auto-groups";
 import type { ColorGroup } from "./graph-internals";
 import { t } from "./i18n";
 import { hexOf, PALETTE, parseHex } from "./modals";
@@ -144,9 +144,17 @@ export class AutoGroupsModal extends Modal {
 			if (c !== undefined && !inFamily.has(item.query) && chosen.has(item.query)) taken.push(c);
 		}
 		const shades = shadeColors(nextColor(PALETTE, taken, this.ctx.background), members.length, this.ctx.background);
-		members.forEach((m, i) => {
-			if (!this.manual.has(m.query)) this.colors.set(m.query, shades[i] ?? 0x888888);
-		});
+		// The members switched on take shades spread over the whole range, lightest to darkest, so the ones
+		// that end up on the graph differ clearly; the others take the shades left in between.
+		const on = members.filter((m) => chosen.has(m.query));
+		const slots = spreadSlots(on.length, shades.length);
+		const left = shades.map((_c, i) => i).filter((i) => !slots.includes(i));
+		const off = members.filter((m) => !chosen.has(m.query));
+		const place = (m: AutoItem, i: number | undefined) => {
+			if (!this.manual.has(m.query)) this.colors.set(m.query, shades[i ?? 0] ?? 0x888888);
+		};
+		on.forEach((m, k) => place(m, slots[k]));
+		off.forEach((m, k) => place(m, left[k]));
 	}
 
 	/** The whole list again: after the way of grouping changed, or "show more". */

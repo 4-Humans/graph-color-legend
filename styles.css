@@ -22,6 +22,8 @@
 	-webkit-user-select: none;
 	touch-action: manipulation;
 }
+/* Never narrower than its header: every header button stays inside, even after a drag made it narrow. */
+.gcl-legend { min-width: min-content; }
 .gcl-legend.is-empty-local { display: none; }
 /* Size set by dragging an edge (kept apart for the global and the local graph). */
 .gcl-legend.has-width { width: var(--gcl-width); max-width: calc(100% - 72px); }

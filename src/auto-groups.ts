@@ -270,9 +270,22 @@ export function listed(option: AutoOption): AutoItem[] {
 	return sorted.flat();
 }
 
-/** The groups switched on at first: the largest ones, a dozen at most. */
+/**
+ * The groups switched on at first: the largest ones, a dozen at most. A group that would color no note
+ * (every one of its notes is taken by a group before it) stays off: it would add an empty row and a color.
+ */
 export function defaultChosen(option: AutoOption): Set<string> {
-	return new Set(listed(option).slice(0, AUTO_MAX_DEFAULT).map((i) => i.query));
+	const queue = listed(option).map((i) => i.query);
+	const chosen = new Set(queue.splice(0, AUTO_MAX_DEFAULT));
+	for (;;) {
+		const { counts } = assign(option, chosen);
+		const empty = [...chosen].filter((q) => (counts.get(q) ?? 0) === 0);
+		if (empty.length === 0) return chosen;
+		for (const q of empty) chosen.delete(q);
+		// Room again: the next ones in line, which may color notes the dropped ones could not.
+		while (chosen.size < AUTO_MAX_DEFAULT && queue.length > 0) chosen.add(queue.shift() ?? "");
+		if (chosen.size === 0) return chosen;
+	}
 }
 
 /** How many notes each chosen group will color (first match wins, in writing order), and how many in all. */
@@ -494,4 +507,13 @@ export function shadeColors(base: number, n: number, background: number): number
 		}
 	}
 	return pick;
+}
+
+/** Positions for `k` of `n` shades, as far apart as they go: both ends first, then evenly between. */
+export function spreadSlots(k: number, n: number): number[] {
+	if (k <= 0) return [];
+	if (k === 1 || n <= 1) return [Math.floor((n - 1) / 2)].slice(0, k);
+	const out: number[] = [];
+	for (let i = 0; i < k; i++) out.push(Math.round((i * (n - 1)) / (k - 1)));
+	return out;
 }
