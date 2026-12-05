@@ -10,7 +10,6 @@ import { pl } from "./locales/pl";
 import { pt } from "./locales/pt";
 import { ru } from "./locales/ru";
 import { tr } from "./locales/tr";
-import { uk } from "./locales/uk";
 import { zh } from "./locales/zh";
 import { zhTW } from "./locales/zh-tw";
 
@@ -18,7 +17,7 @@ export type { Strings };
 
 /** Keys are Obsidian language codes, lower case. Unknown languages fall back to English. */
 const LOCALES: Record<string, Strings> = {
-	en, de, es, fr, it, ja, ko, pl, pt, ru, tr, uk, zh,
+	en, de, es, fr, it, ja, ko, pl, pt, ru, tr, zh,
 	"pt-br": pt,
 	"zh-tw": zhTW,
 	"zh-hk": zhTW,

@@ -19,7 +19,7 @@ Your graph is a map of your notes. This is its legend and control panel.
 - Put the legend in a corner or drag it by its title anywhere on the graph. Choose a roomy list or a compact view.
 - Copy the legend as a picture or save it in the vault, for notes and slides.
 - Save the whole look of the graph as a named view (color groups, filters, display, forces, a local graph's depth) and switch views in one click. Open every new local graph in the view you choose, so its depth and filters do not start over.
-- Search, resize and collapse the legend. Follows your theme, available in 14 languages. Needs Obsidian 1.13 or newer.
+- Search, resize and collapse the legend. Follows your theme, available in 13 languages. Needs Obsidian 1.13 or newer.
 
 ![The legend in the corner of the graph](screenshots/screenshot-legend.png)
 
@@ -121,7 +121,7 @@ Details: everything read from files is shown as plain text, settings are checked
 - **Commands.** Undo and redo, show or hide the legend, search the legend and notes, clear all highlights, show only highlighted nodes, highlight linked notes, apply a graph view, switch the compact style, copy or save the legend as a picture, copy the legend as text, color the graph, use the global graph's color groups in a local graph. No hotkeys are set by default; add your own in Settings → Hotkeys.
 - **Desktop and mobile.** No Node.js or Electron APIs. Touch targets are larger on phones.
 - **Follows your theme.** Uses Obsidian's CSS variables.
-- **Your language.** The plugin's menus follow the Obsidian interface language: English, Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Turkish and Ukrainian. Other languages fall back to English. Names and tags can be written in any script, and emoji work in tags too. Translations other than English and Russian were made without a native speaker; corrections are welcome as issues or pull requests (files in `src/locales/`).
+- **Your language.** The plugin's menus follow the Obsidian interface language: English, Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish and Turkish. Other languages fall back to English. Names and tags can be written in any script, and emoji work in tags too. Translations other than English and Russian were made without a native speaker; corrections are welcome as issues or pull requests (files in `src/locales/`).
 
 </details>
 
