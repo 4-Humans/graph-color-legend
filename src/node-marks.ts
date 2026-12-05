@@ -32,6 +32,7 @@ interface Drawable {
 	destroyed?: boolean;
 	worldTransform?: { a: number; b: number };
 	getLocalBounds?: () => { x: number; y: number; width: number; height: number };
+	geometry?: { graphicsData?: { shape?: { x?: number; y?: number; radius?: number }; fillStyle?: { alpha?: number; visible?: boolean } }[] };
 	addChild?: (child: Drawable) => unknown;
 	removeChild?: (child: Drawable) => unknown;
 	destroy?: () => void;
@@ -196,19 +197,18 @@ export class NodeMarks {
 				circle.addChild(ring);
 				node.gclRing = ring;
 			}
-			// Measure the dot without the ring.
 			ring.visible = false;
-			const b = circle.getLocalBounds?.();
-			if (!b || !(b.width > 0)) return;
-			const r = b.width / 2;
+			const dot = measureDot(circle);
+			if (!dot) return;
+			const r = dot.r;
 			const t = circle.worldTransform;
 			const scale = t ? Math.hypot(t.a, t.b) : 1;
 			if (r * scale < RING_MIN_PX) return;
 			ring.visible = true;
-			const key = `${colors.join(",")}|${r.toFixed(3)}`;
+			const key = `${colors.join(",")}|${r.toFixed(3)}|${dot.cx.toFixed(2)},${dot.cy.toFixed(2)}`;
 			if (ring.gclKey === key) return;
 			ring.gclKey = key;
-			drawRing(ring, b.x + r, b.y + r, r, colors);
+			drawRing(ring, dot.cx, dot.cy, r, colors);
 		} catch {
 			this.ringsOk = false;
 			if (ring && !ring.destroyed) ring.visible = false;
@@ -228,6 +228,27 @@ export class NodeMarks {
 			node.gclRing = undefined;
 		}
 	}
+}
+
+/**
+ * The dot itself, in the circle's own units: the largest visible circle the graph drew.
+ * Not the bounds of the whole shape: on phones the graph adds a nearly transparent circle five times
+ * wider around each dot, so a finger hits it more easily (seen in Obsidian 1.15 in mobile mode).
+ * The ring is a child of the circle, so it is drawn in the same units and scales with the dot.
+ */
+function measureDot(circle: Drawable): { cx: number; cy: number; r: number } | null {
+	let best: { cx: number; cy: number; r: number } | null = null;
+	for (const d of circle.geometry?.graphicsData ?? []) {
+		const sh = d.shape;
+		if (!sh || typeof sh.radius !== "number" || !(sh.radius > 0)) continue;
+		if (d.fillStyle?.visible === false || (d.fillStyle?.alpha ?? 1) < 0.5) continue;
+		if (!best || sh.radius > best.r) best = { cx: sh.x ?? 0, cy: sh.y ?? 0, r: sh.radius };
+	}
+	if (best) return best;
+	// A graph that draws its dots another way: fall back to the bounds (right where nothing else is drawn).
+	const b = circle.getLocalBounds?.();
+	if (!b || !(b.width > 0)) return null;
+	return { cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: Math.min(b.width, b.height) / 2 };
 }
 
 /** One piece per color, clockwise from the top, with a small gap between pieces. */

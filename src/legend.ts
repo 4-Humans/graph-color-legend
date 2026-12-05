@@ -201,20 +201,24 @@ export class Legend {
 		for (const type of ["pointerdown", "mousedown", "touchstart", "wheel", "dblclick", "contextmenu"]) {
 			this.el.addEventListener(type, (e) => e.stopPropagation());
 		}
-		this.el.addEventListener("pointerleave", () => {
+		this.el.addEventListener("pointerleave", (e) => {
 			this.pointerInside = false;
+			if (e.pointerType === "mouse") this.setFront(false);
 			// The message bar waits while the pointer is on the legend, then goes a little later.
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) this.scheduleFlashEnd(FLASH_AFTER_LEAVE_MS);
 			if (this.hoverQuery === null) return;
 			this.hoverQuery = null;
 			this.applyHighlight();
 		});
-		this.el.addEventListener("pointerenter", () => {
+		this.el.addEventListener("pointerenter", (e) => {
 			this.pointerInside = true;
+			if (e.pointerType === "mouse") this.setFront(true);
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) window.clearTimeout(this.flashTimer);
 		});
 		view.contentEl.addEventListener("pointermove", this.onGraphPointer);
 		view.contentEl.addEventListener("pointerleave", this.onGraphLeave);
+		// Before the legend's own handlers stop it: a touch on the legend brings it forward, one anywhere else sends it back.
+		this.el.doc.addEventListener("pointerdown", this.onAnyPointerDown, true);
 		this.watchControls();
 		this.update(true);
 	}
@@ -240,7 +244,48 @@ export class Legend {
 		sync();
 	}
 
+	/** True while the legend is in use (pointer on it, or touched last) and its graph is raised over other panels. */
+	private front = false;
+
+	private onAnyPointerDown = (e: PointerEvent): void => {
+		const t = e.target as Node | null;
+		const inside = !!t && typeof t.instanceOf === "function" && t.instanceOf(Node) && this.el.contains(t);
+		this.setFront(inside);
+	};
+
+	/**
+	 * While in use, the legend comes above panels of other plugins that float over the graph
+	 * (a search panel and the like); when the person leaves it, those panels are on top again.
+	 * Only when something outside the graph covers the legend: otherwise nothing changes.
+	 * The legend sits inside the graph's tab, which is a layer of its own, so the tab is raised;
+	 * menus, windows and hover previews of Obsidian stay above it.
+	 */
+	private setFront(on: boolean): void {
+		const leaf = this.el.closest<HTMLElement>(".workspace-leaf");
+		if (!leaf) return;
+		if (on && !this.coveredFromOutside(leaf)) on = false;
+		if (on === this.front) return;
+		this.front = on;
+		leaf.toggleClass("gcl-leaf-front", on);
+	}
+
+	/** Something that is not part of this graph tab lies over the legend. */
+	private coveredFromOutside(leaf: HTMLElement): boolean {
+		if (!this.el.isShown()) return false;
+		const r = this.el.getBoundingClientRect();
+		if (r.width < 8 || r.height < 8) return false;
+		for (const fy of [0.1, 0.5, 0.9]) {
+			for (const fx of [0.1, 0.5, 0.9]) {
+				const top = this.el.doc.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+				if (top && !leaf.contains(top)) return true;
+			}
+		}
+		return false;
+	}
+
 	destroy(): void {
+		this.el.doc.removeEventListener("pointerdown", this.onAnyPointerDown, true);
+		this.setFront(false);
 		this.view.contentEl.removeEventListener("pointermove", this.onGraphPointer);
 		this.view.contentEl.removeEventListener("pointerleave", this.onGraphLeave);
 		if (this.nodeHoverFrame) this.el.win.cancelAnimationFrame(this.nodeHoverFrame);
