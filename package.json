@@ -1,6 +1,6 @@
 {
 	"name": "graph-color-legend",
-	"version": "3.0.0",
+	"version": "3.1.0",
 	"description": "Obsidian plugin: legend for graph color groups.",
 	"main": "main.js",
 	"scripts": {
