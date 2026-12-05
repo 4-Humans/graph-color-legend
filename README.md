@@ -22,13 +22,17 @@ Your graph is a map of your notes. This is its legend and control panel.
 - Save the whole look of the graph as a named view (color groups, filters, display, forces, a local graph's depth) and switch views in one click. Open every new local graph in the view you choose, so its depth and filters do not start over.
 - Search, resize and collapse the legend. Follows your theme, available in 13 languages. Needs Obsidian 1.13 or newer.
 
-![The legend in the corner of the graph](screenshots/screenshot-legend.png)
+![The legend in the corner of the graph; rings mark the notes in several groups](screenshots/screenshot-legend.png)
+
+![Rings around the notes that are in several color groups](screenshots/screenshot-rings.png)
 
 ![The window that suggests color groups](screenshots/screenshot-color-the-graph.png)
 
 ![Highlighting one group](screenshots/screenshot-highlight.png)
 
-![Pointing at a node lights up its row in the legend](screenshots/screenshot-node.png)
+![Pointing at a node: its group stays lit, its rows light up in the legend, and the line under the legend names its groups](screenshots/screenshot-node.png)
+
+![Pointing at a note in two groups: the other notes of its second group pulse](screenshots/node-pulse.gif)
 
 ![Saving the look of the graph as a view](screenshots/screenshot-views.png)
 
