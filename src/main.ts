@@ -1429,7 +1429,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
-	/** Toggles, sliders and the dropdown, described once for both ways of drawing the tab. */
+	/** Toggles, sliders and the dropdowns of the tab. */
 	private controls(): { key: ControlKey; name: string; desc: string; kind: "toggle" | "slider" | "dropdown"; min?: number; max?: number; step?: number }[] {
 		const str = t();
 		return [
@@ -1469,10 +1469,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		return key === "style" ? { list: str.styleList, compact: str.styleCompact } : this.positions();
 	}
 
-	/**
-	 * Obsidian 1.13 and later: settings described as data, so they show up in the settings search.
-	 * Older versions ignore this method and call display() below.
-	 */
+	/** Settings described as data, so they show up in the settings search. */
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const str = t();
 		const s = this.plugin.settings;
@@ -1495,7 +1492,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 			items: s.presets.map((preset) => ({
 				name: preset.name,
 				desc: str.presetGroups(preset.groups.length),
-				render: (setting: Setting) => this.fillPreset(setting, preset, false),
+				render: (setting: Setting) => this.fillPreset(setting, preset),
 			})),
 			onDelete: (index: number) => {
 				const preset = s.presets[index];
@@ -1567,52 +1564,9 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		);
 	}
 
-	/** Draw the tab again after a list changed (new Obsidian redraws the definitions, old calls display()). */
+	/** Draw the tab again after a list changed. */
 	private redraw(): void {
-		const tab = this as unknown as { update?: () => void };
-		if (typeof tab.update === "function") tab.update();
-		else this.display();
-	}
-
-	/** Obsidian before 1.13: the same settings drawn by hand. */
-	display(): void {
-		const { containerEl } = this;
-		const s = this.plugin.settings as unknown as Record<ControlKey, unknown>;
-		const str = t();
-		containerEl.empty();
-
-		for (const c of this.controls()) {
-			const setting = new Setting(containerEl).setName(c.name).setDesc(c.desc);
-			const save = async (v: unknown) => {
-				await this.setControlValue(c.key, v);
-			};
-			if (c.kind === "toggle") setting.addToggle((tg) => tg.setValue(s[c.key] === true).onChange(save));
-			else if (c.kind === "slider")
-				setting.addSlider((sl) => sl.setLimits(c.min ?? 0, c.max ?? 100, c.step ?? 1).setValue(Number(s[c.key])).onChange(save));
-			else setting.addDropdown((d) => d.addOptions(this.options(c.key)).setValue(String(s[c.key])).onChange(save));
-		}
-
-		new Setting(containerEl).setName(str.aiHeading).setHeading();
-		this.fillAgentRule(new Setting(containerEl).setName(str.aiRule).setDesc(str.aiRuleDesc));
-
-		new Setting(containerEl).setName(str.presets).setDesc(str.presetsDesc).setHeading();
-		if (this.plugin.settings.presets.length === 0) {
-			containerEl.createEl("p", { cls: "setting-item-description", text: str.presetsEmpty });
-		}
-		for (const preset of this.plugin.settings.presets) {
-			this.fillPreset(new Setting(containerEl).setDesc(str.presetGroups(preset.groups.length)), preset, true);
-		}
-
-		new Setting(containerEl).setName(str.entries).setDesc(str.entriesDesc).setHeading();
-		const queries = this.entryQueries();
-		if (queries.length === 0) {
-			containerEl.createEl("p", { cls: "setting-item-description", text: str.entriesEmpty });
-		}
-		for (const q of queries) this.fillEntry(new Setting(containerEl).setName(q || "—"), q);
-		this.fillReset(new Setting(containerEl).setName(str.reset).setDesc(str.resetDesc));
-
-		new Setting(containerEl).setName(str.about).setHeading();
-		new Setting(containerEl).setName(this.aboutName()).setDesc(this.aboutDesc());
+		this.update();
 	}
 
 	private entryQueries(): string[] {
@@ -1627,9 +1581,8 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		this.redraw();
 	}
 
-	/** One saved set: its colors, its name (editable), and a delete button where the list has none. */
-	private fillPreset(setting: Setting, preset: Preset, withDelete: boolean): void {
-		const str = t();
+	/** One saved set: its colors and its name (editable). */
+	private fillPreset(setting: Setting, preset: Preset): void {
 		const s = this.plugin.settings;
 		const dots = setting.nameEl.createSpan({ cls: "gcl-preset-dots" });
 		for (const g of preset.groups.slice(0, 12)) {
@@ -1644,14 +1597,6 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 				await this.plugin.saveSettingsQuiet();
 			}),
 		);
-		if (withDelete) {
-			setting.addExtraButton((b) =>
-				b
-					.setIcon("trash-2")
-					.setTooltip(str.presetDelete)
-					.onClick(() => void this.deletePreset(preset)),
-			);
-		}
 	}
 
 	/** One legend entry: color, own name and the eye. */
@@ -1715,7 +1660,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 				});
 				this.redraw();
 			});
-			// Red "destructive" look that works on every supported Obsidian version.
+			// Red "destructive" look.
 			b.buttonEl.addClass("mod-warning");
 		});
 	}
