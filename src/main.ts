@@ -98,8 +98,6 @@ export interface GraphColorLegendSettings {
 	nodeHover: boolean;
 	/** Notes in several color groups get a ring of the other groups' colors around their dot. */
 	rings: boolean;
-	/** Not in the settings tab: a line of facts about the legend's layer on the screen, for devices without a console. */
-	debug: boolean | string;
 	/** A local graph without color groups gets an offer to use the global graph's; "Not needed" turns it off. */
 	localOffer: boolean;
 	/** A local graph that opens without color groups of its own gets the global graph's by itself. */
@@ -163,7 +161,6 @@ const DEFAULT_SETTINGS: GraphColorLegendSettings = {
 	autoOffer: true,
 	nodeHover: true,
 	rings: true,
-	debug: false,
 	localOffer: true,
 	localAuto: false,
 };
@@ -328,7 +325,6 @@ export function sanitizeSettings(raw: unknown): GraphColorLegendSettings {
 		autoOffer: typeof d.autoOffer === "boolean" ? d.autoOffer : DEFAULT_SETTINGS.autoOffer,
 		nodeHover: typeof d.nodeHover === "boolean" ? d.nodeHover : DEFAULT_SETTINGS.nodeHover,
 		rings: typeof d.rings === "boolean" ? d.rings : DEFAULT_SETTINGS.rings,
-		debug: d.debug === true || (typeof d.debug === "string" && d.debug.length <= 12) ? (d.debug) : false,
 		localOffer: typeof d.localOffer === "boolean" ? d.localOffer : DEFAULT_SETTINGS.localOffer,
 		localAuto: typeof d.localAuto === "boolean" ? d.localAuto : DEFAULT_SETTINGS.localAuto,
 	};

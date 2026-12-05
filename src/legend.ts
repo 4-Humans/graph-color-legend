@@ -203,7 +203,7 @@ export class Legend {
 		}
 		this.el.addEventListener("pointerleave", (e) => {
 			this.pointerInside = false;
-			if (e.pointerType === "mouse") this.setFront(false, "mouse leave");
+			if (e.pointerType === "mouse") this.setFront(false);
 			// The message bar waits while the pointer is on the legend, then goes a little later.
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) this.scheduleFlashEnd(FLASH_AFTER_LEAVE_MS);
 			if (this.hoverQuery === null) return;
@@ -212,7 +212,7 @@ export class Legend {
 		});
 		this.el.addEventListener("pointerenter", (e) => {
 			this.pointerInside = true;
-			if (e.pointerType === "mouse") this.setFront(true, "mouse enter");
+			if (e.pointerType === "mouse") this.setFront(true);
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) window.clearTimeout(this.flashTimer);
 		});
 		view.contentEl.addEventListener("pointermove", this.onGraphPointer);
@@ -250,7 +250,7 @@ export class Legend {
 	private onAnyPointerDown = (e: PointerEvent): void => {
 		const t = e.target as Node | null;
 		const inside = !!t && typeof t.instanceOf === "function" && t.instanceOf(Node) && this.el.contains(t);
-		this.setFront(inside, `${e.pointerType || "?"} ${inside ? "in" : "out:" + describe(t)}`);
+		this.setFront(inside);
 	};
 
 	/**
@@ -263,7 +263,7 @@ export class Legend {
 	 * Every call brings the classes to what they should be, so a missed event or a class
 	 * taken away corrects itself (the legend's tick calls this while it is in front).
 	 */
-	private setFront(on: boolean, why = ""): void {
+	private setFront(on: boolean): void {
 		const leaf = this.el.closest<HTMLElement>(".workspace-leaf");
 		if (!leaf) return;
 		let cover: Element | null = null;
@@ -280,7 +280,6 @@ export class Legend {
 		this.cover = cover;
 		this.front = cover !== null;
 		this.raise(leaf, this.front);
-		this.debugNote(why);
 	}
 
 	/** The panel the legend came above: the outermost element of it that is not around the graph tab. */
@@ -365,43 +364,9 @@ export class Legend {
 		return null;
 	}
 
-	// ---- A line of facts on the screen, for a device that has no console (data.json: "debug": true) ----
-
-	private debugEl: HTMLElement | null = null;
-	private debugLog: string[] = [];
-	private debugCount = 0;
-
-	private debugNote(why: string): void {
-		if (!this.plugin.settings.debug) return;
-		const cover = this.cover;
-		const doc = this.el.doc;
-		if (!this.debugEl || !this.debugEl.isConnected) this.debugEl = doc.body.createDiv({ cls: "gcl-debug" });
-		if (why) {
-			this.debugCount++;
-			this.debugLog.push(why);
-			if (this.debugLog.length > 5) this.debugLog.shift();
-		}
-		const z = (el: Element): string => el.win.getComputedStyle(el).zIndex;
-		// The layer the cover lives in: its nearest ancestor (or itself) with a z-index of its own.
-		let layer: Element | null = cover;
-		while (layer && (z(layer) === "auto" || isStatic(layer))) layer = layer.parentElement;
-		const r = this.el.getBoundingClientRect();
-		const tag = typeof this.plugin.settings.debug === "string" ? ` [${this.plugin.settings.debug}]` : "";
-		const lines = [
-			`GCL ${this.plugin.manifest.version}${tag} #${this.debugCount} front=${this.front ? 1 : 0}`,
-			`cover: ${cover ? describe(cover) : "-"}${layer ? " in " + describe(layer) + " z=" + z(layer) : ""}`,
-			`raised: ${this.raised.map((el) => describe(el) + " z=" + z(el)).join(", ") || "-"}`,
-			`top: ${describe(doc.elementFromPoint(r.left + r.width / 2, r.top + 12))}`,
-			`last: ${this.debugLog.join(" | ")}`,
-		];
-		this.debugEl.setText(lines.join("\n"));
-	}
-
 	destroy(): void {
 		this.el.doc.removeEventListener("pointerdown", this.onAnyPointerDown, true);
 		this.setFront(false);
-		this.debugEl?.remove();
-		this.debugEl = null;
 		this.view.contentEl.removeEventListener("pointermove", this.onGraphPointer);
 		this.view.contentEl.removeEventListener("pointerleave", this.onGraphLeave);
 		if (this.nodeHoverFrame) this.el.win.cancelAnimationFrame(this.nodeHoverFrame);
@@ -2769,19 +2734,7 @@ const COVER_MIN = 6;
 /** Obsidian's own bars, menus and windows: they are not panels the legend should come above. */
 const OWN_LAYERS =
 	".mobile-navbar, .mobile-toolbar, .status-bar, .titlebar, .workspace-ribbon, .workspace-drawer, .workspace-tab-header-container, " +
-	".menu, .modal-container, .suggestion-container, .popover, .tooltip, .notice-container, .prompt, .gcl-debug";
-
-function isStatic(el: Element): boolean {
-	return el.win.getComputedStyle(el).position === "static";
-}
-
-/** A short name of an element for the debug line: its tag and first classes. */
-function describe(node: Node | null): string {
-	if (!node) return "null";
-	const el = node as Element;
-	const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
-	return (el.tagName ?? node.nodeName ?? "?").toLowerCase() + (cls ? "." + cls : "");
-}
+	".menu, .modal-container, .suggestion-container, .popover, .tooltip, .notice-container, .prompt";
 
 /** The element starts a layer of its own (a stacking context) that can be raised with z-index. */
 function makesLayer(el: HTMLElement): boolean {
