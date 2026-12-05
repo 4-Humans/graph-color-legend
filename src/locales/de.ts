@@ -271,7 +271,9 @@ export const de: Strings = {
 	autoCreated: (n: number) => `Farbgruppen angelegt: ${n}.`,
 	stepAuto: (n: number) => `neue Farbgruppen: ${n}`,
 	nodeHover: "Gruppe des Knotens unter dem Zeiger anzeigen",
-	nodeHoverDesc: "Zeige auf einen Knoten im Graphen, und seine Zeile leuchtet in der Legende auf: seine Farbgruppe, sein Tag oder „Ohne Gruppe“. Nutzt den internen Zustand des Graphen, wie die Hervorhebung. Nicht auf Telefonen. Andere Farbgruppen der Notiz pulsieren in ihren Farben; bei reduzierter Bewegung im System leuchten sie gleichmäßig.",
+	nodeHoverDesc: "Zeige auf eine Notiz im Graphen. Alle Notizen ihrer Gruppe leuchten. Notizen, die eine weitere Gruppe mit ihr teilen, pulsieren. Ein pulsierender Punkt hat die Farbe seiner eigenen Gruppe. Welche Gruppe sie teilen, steht in der Zeile unter der Graph-Legende. In der Legende leuchtet die Zeile ihrer Gruppe, die Zeilen ihrer anderen Gruppen pulsieren. Mit reduzierter Bewegung im System pulsiert nichts: Punkte und Zeilen leuchten ruhig und etwas schwächer. Nicht auf dem Handy.",
+	rings: "Ringe um Notizen in mehreren Gruppen",
+	ringsDesc: "Gehört eine Notiz zu mehreren Farbgruppen, wird um ihren Punkt ein Ring in den Farben ihrer anderen Gruppen gezeichnet. Weit herausgezoomt sind keine Ringe zu sehen. Ein Ring fasst bis zu 6 Gruppen, weitere werden nicht gezeigt.",
 	nodeColorFrom: (note: string, group: string) => `${note}: Farbe von ${group}`,
 	nodeAlsoIn: (groups: string) => `auch in ${groups}`,
 	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>

@@ -9,6 +9,7 @@ import { ColorGroup, getRenderer, GraphNode, hoveredNode, nodeRgb, openGlobalSea
 import { GroupColorModal, NewGroupModal, NotesModal, PALETTE, PathsModal, PresetNameModal } from "./modals";
 import { matchNotes, NoteInfo } from "./query-match";
 import { HighlightSpec } from "./highlight";
+import { RING_MAX } from "./node-marks";
 import { optionsFor, partsOf, sameOptions } from "./graph-views";
 import { t } from "./i18n";
 import type GraphColorLegendPlugin from "./main";
@@ -248,6 +249,8 @@ export class Legend {
 		this.searchOpen = false;
 		this.resetText();
 		this.setHighlight(null);
+		const r = getRenderer(this.view);
+		if (r) this.plugin.highlighter.marks.forget(r);
 		this.el.remove();
 		this.controlsObserver?.disconnect();
 		this.controlsObserver = null;
@@ -444,6 +447,7 @@ export class Legend {
 		}
 		this.refreshAttributes(force, groups);
 		this.countColors(groups);
+		this.updateRings(groups);
 		this.watchGroups(groups);
 		const s = this.plugin.settings;
 		const sig = JSON.stringify([
@@ -2292,13 +2296,71 @@ export class Legend {
 		if (key === this.nodeHoverKey) return;
 		this.nodeHoverKey = key;
 		if (node.type === "tag") {
+			this.graphHover(null, null, []);
 			this.setNodeHover(this.rowQueries(node));
 			return;
 		}
 		const own = this.coloringGroup(node);
 		const queries = own ? [own] : this.rowQueries(node);
 		const also = this.otherGroups(node, queries);
+		this.graphHover(node, own, also);
 		this.setNodeHover(queries, also, this.nodeLine(node, queries, also));
+	}
+
+	/**
+	 * On the graph itself: the notes of the group that colors the node glow, the notes it shares
+	 * another group with pulse in their own colors. Only when the legend knows the coloring group.
+	 */
+	private graphHover(node: GraphNode | null, own: string | null, also: string[]): void {
+		const r = getRenderer(this.view);
+		if (!r) return;
+		const glow = new Set<string>();
+		const pulse = new Set<string>();
+		if (node && own) {
+			const i = this.groups.findIndex((g) => g.query === own);
+			const g = this.groups[i];
+			const m = this.groupMatches[i];
+			if (g && m) for (const n of r.nodes) if (m.has(n.id) && nodeRgb(n) === g.rgb) glow.add(n.id);
+			for (const q of also) {
+				const k = this.groups.findIndex((x) => x.query === q);
+				for (const id of this.groupMatches[k] ?? []) if (!glow.has(id)) pulse.add(id);
+			}
+		}
+		if ((glow.size > 0 || pulse.size > 0) && !this.plugin.highlighter.prepare(r)) return;
+		this.plugin.highlighter.marks.setHover(r, glow, pulse, this.el.win);
+	}
+
+	private ringsKey = "";
+
+	/** Rings around the notes that are in several color groups: one piece per other group, in its color. */
+	private updateRings(groups: ColorGroup[]): void {
+		const r = getRenderer(this.view);
+		if (!r) return;
+		const on = this.plugin.settings.rings;
+		const key = on ? JSON.stringify([this.matchVersion, r.nodes.length, [...this.colorCounts], groups.map((g) => g.rgb)]) : "off";
+		if (key === this.ringsKey) return;
+		this.ringsKey = key;
+		if (!on) {
+			this.plugin.highlighter.marks.setRings(r, null);
+			return;
+		}
+		const rings = new Map<string, number[]>();
+		for (const n of r.nodes) {
+			const own = nodeRgb(n);
+			// Tag nodes are not notes; a node the graph left grey is one the legend's reading of the queries disagrees on.
+			if (n.type === "tag" || own === null) continue;
+			const colors: number[] = [];
+			groups.forEach((g, i) => {
+				if (g.rgb !== own && !colors.includes(g.rgb) && this.groupMatches[i]?.has(n.id)) colors.push(g.rgb);
+			});
+			if (colors.length > 0) rings.set(n.id, colors.slice(0, RING_MAX));
+		}
+		if (rings.size > 0 && !this.plugin.highlighter.prepare(r)) {
+			// No nodes to wrap yet: try again on the next update.
+			this.ringsKey = "";
+			return;
+		}
+		this.plugin.highlighter.marks.setRings(r, rings);
 	}
 
 	/** After the groups or the notes change: work the rows of the node under the pointer out again. */
@@ -2377,6 +2439,7 @@ export class Legend {
 	}
 
 	private setNodeHover(queries: string[], also: string[] = [], line = ""): void {
+		if (queries.length === 0) this.graphHover(null, null, []);
 		const now = this.nodeHoverQueries;
 		const same = (a: string[], b: string[]) => a.length === b.length && a.every((q, i) => q === b[i]);
 		if (same(queries, now) && same(also, this.nodeHoverAlso) && line === this.nodeHoverLine) return;

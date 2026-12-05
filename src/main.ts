@@ -96,6 +96,8 @@ export interface GraphColorLegendSettings {
 	autoOffer: boolean;
 	/** The graph node under the pointer lights up its row in the legend. */
 	nodeHover: boolean;
+	/** Notes in several color groups get a ring of the other groups' colors around their dot. */
+	rings: boolean;
 	/** A local graph without color groups gets an offer to use the global graph's; "Not needed" turns it off. */
 	localOffer: boolean;
 	/** A local graph that opens without color groups of its own gets the global graph's by itself. */
@@ -158,6 +160,7 @@ const DEFAULT_SETTINGS: GraphColorLegendSettings = {
 	offset: { graph: null, local: null },
 	autoOffer: true,
 	nodeHover: true,
+	rings: true,
 	localOffer: true,
 	localAuto: false,
 };
@@ -183,6 +186,7 @@ const CONTROL_KEYS = [
 	"showFolders",
 	"neighbors",
 	"nodeHover",
+	"rings",
 	"showLegend",
 ] as const;
 type ControlKey = (typeof CONTROL_KEYS)[number];
@@ -320,6 +324,7 @@ export function sanitizeSettings(raw: unknown): GraphColorLegendSettings {
 		})(),
 		autoOffer: typeof d.autoOffer === "boolean" ? d.autoOffer : DEFAULT_SETTINGS.autoOffer,
 		nodeHover: typeof d.nodeHover === "boolean" ? d.nodeHover : DEFAULT_SETTINGS.nodeHover,
+		rings: typeof d.rings === "boolean" ? d.rings : DEFAULT_SETTINGS.rings,
 		localOffer: typeof d.localOffer === "boolean" ? d.localOffer : DEFAULT_SETTINGS.localOffer,
 		localAuto: typeof d.localAuto === "boolean" ? d.localAuto : DEFAULT_SETTINGS.localAuto,
 	};
@@ -1617,6 +1622,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 			{ key: "showFolders", name: str.showFolders, desc: str.showFoldersDesc, kind: "toggle" },
 			{ key: "neighbors", name: str.neighbors, desc: str.neighborsDesc, kind: "toggle" },
 			{ key: "nodeHover", name: str.nodeHover, desc: str.nodeHoverDesc, kind: "toggle" },
+			{ key: "rings", name: str.rings, desc: str.ringsDesc, kind: "toggle" },
 			{ key: "showLegend", name: str.showLegend, desc: str.showLegendDesc, kind: "toggle" },
 		];
 	}

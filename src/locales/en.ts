@@ -269,7 +269,9 @@ export const en = {
 	autoCreated: (n: number) => `Color groups created: ${n}.`,
 	stepAuto: (n: number) => `new color groups: ${n}`,
 	nodeHover: "Show the group of the node under the pointer",
-	nodeHoverDesc: "Point at a node on the graph and its row lights up in the legend: its color group, its tag or “No group”. Uses the graph's internal state, like the highlight. Not on phones. Other color groups the note is in pulse in their own colors; with reduced motion in the system they glow steadily.",
+	nodeHoverDesc: "Point at a note on the graph. All notes of its group glow. Notes that share another group with it pulse. A pulsing dot keeps the color of its own group. Which group they share is written in the line under the graph legend. In the legend its group's row lights up and the rows of its other groups pulse. With reduced motion in the system there is no pulse: dots and rows glow steadily and a little dimmer. Not on phones.",
+	rings: "Rings around notes in several groups",
+	ringsDesc: "If a note is in several color groups, a ring in the colors of its other groups is drawn around its dot. Zoomed far out, rings are not shown. A ring holds up to 6 groups; the rest are left out.",
 	nodeColorFrom: (note: string, group: string) => `${note}: color from ${group}`,
 	nodeAlsoIn: (groups: string) => `also in ${groups}`,
 	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>

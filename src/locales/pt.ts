@@ -271,7 +271,9 @@ export const pt: Strings = {
 	autoCreated: (n: number) => `Grupos de cor criados: ${n}.`,
 	stepAuto: (n: number) => `novos grupos de cor: ${n}`,
 	nodeHover: "Mostrar o grupo do nó sob o ponteiro",
-	nodeHoverDesc: "Aponte para um nó do grafo e a linha dele acende na legenda: o grupo de cor, a tag ou “Sem grupo”. Usa o estado interno do grafo, como o destaque. Não funciona em celulares. Os outros grupos de cor da nota pulsam na própria cor; com movimento reduzido no sistema, ficam acesos sem pulsar.",
+	nodeHoverDesc: "Aponte para uma nota no grafo. Todas as notas do grupo dela se iluminam. As notas que compartilham outro grupo com ela piscam. Um ponto que pisca mantém a cor do seu próprio grupo. O grupo compartilhado aparece na linha abaixo da legenda do grafo. Na legenda, a linha do grupo dela se ilumina e as linhas dos outros grupos piscam. Com movimento reduzido no sistema nada pisca: pontos e linhas ficam acesos, um pouco mais fracos. Não funciona no celular.",
+	rings: "Anéis em notas de vários grupos",
+	ringsDesc: "Se uma nota está em vários grupos de cor, um anel com as cores dos outros grupos dela é desenhado em volta do ponto. Muito afastado, os anéis não aparecem. Um anel comporta até 6 grupos; os demais não são mostrados.",
 	nodeColorFrom: (note: string, group: string) => `${note}: cor de ${group}`,
 	nodeAlsoIn: (groups: string) => `também em ${groups}`,
 	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>

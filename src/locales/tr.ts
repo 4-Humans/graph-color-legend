@@ -267,7 +267,9 @@ export const tr: Strings = {
 	autoCreated: (n: number) => `Oluşturulan renk grubu: ${n}.`,
 	stepAuto: (n: number) => `yeni renk grupları: ${n}`,
 	nodeHover: "İşaretçinin altındaki düğümün grubunu göster",
-	nodeHoverDesc: "Grafikte bir düğümü işaret edin, göstergede satırı aydınlansın: renk grubu, etiketi veya “Grupsuz”. Vurgulama gibi grafiğin iç durumunu kullanır. Telefonlarda çalışmaz. Notun girdiği diğer renk grupları kendi renkleriyle yanıp söner; sistemde hareketi azalt açıksa sabit yanar.",
+	nodeHoverDesc: "Grafikte bir nota gelin. Grubundaki tüm notlar parlar. Onunla başka bir grubu paylaşan notlar yanıp söner. Yanıp sönen nokta kendi grubunun rengindedir. Hangi grubu paylaştıkları grafik göstergesinin altındaki satırda yazar. Göstergede grubunun satırı parlar, diğer gruplarının satırları yanıp söner. Sistemde hareket azaltma açıksa yanıp sönme olmaz: noktalar ve satırlar sabit ve biraz daha soluk parlar. Telefonda çalışmaz.",
+	rings: "Birden çok gruptaki notların çevresinde halkalar",
+	ringsDesc: "Bir not birden çok renk grubundaysa, noktasının çevresine diğer gruplarının renklerinden bir halka çizilir. Çok uzaklaştırınca halkalar görünmez. Bir halkada en fazla 6 grup yer alır, diğerleri gösterilmez.",
 	nodeColorFrom: (note: string, group: string) => `${note}: renk ${group} grubundan`,
 	nodeAlsoIn: (groups: string) => `ayrıca ${groups}`,
 	nodeHiddenAlso: (groups: string, _many: boolean, setting: string) =>

@@ -264,7 +264,9 @@ export const zhTW: Strings = {
 	autoCreated: (n: number) => `已建立顏色群組：${n} 個。`,
 	stepAuto: (n: number) => `新顏色群組：${n} 個`,
 	nodeHover: "顯示指標下節點所屬的群組",
-	nodeHoverDesc: "指向關聯圖中的節點，圖例中對應的列會亮起：它的顏色群組、標籤或「無群組」。與醒目提示一樣使用關聯圖的內部狀態。在手機上無法使用。筆記所屬的其他顏色群組會以各自的顏色閃爍；若系統開啟了減少動態效果，則保持常亮。",
+	nodeHoverDesc: "在關聯圖上指向一則筆記。它所在群組的所有筆記都會亮起。與它還共享另一個群組的筆記會閃爍。閃爍的點保持自己群組的顏色。共享的是哪個群組，寫在關聯圖圖例下方的那一行。在圖例中，它的群組列亮起，其他群組的列閃爍。系統開啟「減少動態效果」時不閃爍：點和列穩定地亮著，稍暗一些。手機上無法使用。",
+	rings: "多群組筆記的外環",
+	ringsDesc: "如果一則筆記屬於多個顏色群組，會在它的點周圍畫一個由其他群組顏色組成的外環。縮得很遠時不顯示外環。一個外環最多容納 6 個群組，其餘不顯示。",
 	nodeColorFrom: (note: string, group: string) => `${note}：顏色來自 ${group}`,
 	nodeAlsoIn: (groups: string) => `也屬於 ${groups}`,
 	nodeHiddenAlso: (groups: string, _many: boolean, setting: string) =>
