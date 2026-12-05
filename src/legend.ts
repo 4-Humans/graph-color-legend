@@ -5,7 +5,7 @@ import { AutoGroupsModal } from "./auto-modal";
 import { legendText } from "./ai-text";
 import { EntryModal } from "./entry-modal";
 import { folderEntries, type FolderEntry } from "./folders";
-import { ColorGroup, getRenderer, GraphNode, hoveredNode, nodeRgb, openGlobalSearch, readGraphOptions, readLiveGroups, UNGROUPED } from "./graph-internals";
+import { ColorGroup, getRenderer, GraphNode, GraphRenderer, hoveredNode, nodeRgb, openGlobalSearch, readGraphOptions, readLiveGroups, UNGROUPED } from "./graph-internals";
 import { GroupColorModal, NewGroupModal, NotesModal, PALETTE, PathsModal, PresetNameModal } from "./modals";
 import { matchNotes, NoteInfo } from "./query-match";
 import { HighlightSpec } from "./highlight";
@@ -251,6 +251,8 @@ export class Legend {
 		this.setHighlight(null);
 		const r = getRenderer(this.view);
 		if (r) this.plugin.highlighter.marks.forget(r);
+		if (this.marked && this.marked !== r) this.plugin.highlighter.marks.forget(this.marked);
+		this.marked = null;
 		this.el.remove();
 		this.controlsObserver?.disconnect();
 		this.controlsObserver = null;
@@ -2312,7 +2314,7 @@ export class Legend {
 	 * another group with pulse in their own colors. Only when the legend knows the coloring group.
 	 */
 	private graphHover(node: GraphNode | null, own: string | null, also: string[]): void {
-		const r = getRenderer(this.view);
+		const r = this.markedRenderer();
 		if (!r) return;
 		const glow = new Set<string>();
 		const pulse = new Set<string>();
@@ -2331,13 +2333,30 @@ export class Legend {
 	}
 
 	private ringsKey = "";
+	/** The graph renderer this legend put marks on: forgotten on close even when the view no longer has it. */
+	private marked: GraphRenderer | null = null;
+
+	private markedRenderer(): GraphRenderer | null {
+		const r = getRenderer(this.view);
+		if (r && r !== this.marked) {
+			if (this.marked) this.plugin.highlighter.marks.forget(this.marked);
+			this.marked = r;
+			this.ringsKey = "";
+		}
+		return r;
+	}
 
 	/** Rings around the notes that are in several color groups: one piece per other group, in its color. */
 	private updateRings(groups: ColorGroup[]): void {
-		const r = getRenderer(this.view);
+		const r = this.markedRenderer();
 		if (!r) return;
 		const on = this.plugin.settings.rings;
-		const key = on ? JSON.stringify([this.matchVersion, r.nodes.length, [...this.colorCounts], groups.map((g) => g.rgb)]) : "off";
+		// The ids too: the graph may swap notes for others and keep their number.
+		let ids = 0;
+		for (const n of r.nodes) for (let i = 0; i < n.id.length; i++) ids = (Math.imul(ids, 31) + n.id.charCodeAt(i)) | 0;
+		const key = on
+			? JSON.stringify([this.matchVersion, r.nodes.length, ids, [...this.colorCounts], groups.map((g) => [g.query, g.rgb])])
+			: "off";
 		if (key === this.ringsKey) return;
 		this.ringsKey = key;
 		if (!on) {

@@ -30,7 +30,7 @@ interface Drawable {
 	alpha: number;
 	visible: boolean;
 	destroyed?: boolean;
-	worldTransform?: { a: number };
+	worldTransform?: { a: number; b: number };
 	getLocalBounds?: () => { x: number; y: number; width: number; height: number };
 	addChild?: (child: Drawable) => unknown;
 	removeChild?: (child: Drawable) => unknown;
@@ -201,7 +201,8 @@ export class NodeMarks {
 			const b = circle.getLocalBounds?.();
 			if (!b || !(b.width > 0)) return;
 			const r = b.width / 2;
-			const scale = Math.abs(circle.worldTransform?.a ?? 1);
+			const t = circle.worldTransform;
+			const scale = t ? Math.hypot(t.a, t.b) : 1;
 			if (r * scale < RING_MIN_PX) return;
 			ring.visible = true;
 			const key = `${colors.join(",")}|${r.toFixed(3)}`;
