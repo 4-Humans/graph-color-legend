@@ -167,7 +167,7 @@ export class PresetNameModal extends Modal {
 				forLocal,
 			);
 		};
-		new Setting(contentEl).addText((text) => {
+		const nameRow = new Setting(contentEl).addText((text) => {
 			text.setPlaceholder(str.presetNamePlaceholder);
 			text.inputEl.addClass("gcl-rename-input");
 			text.onChange((v) => {
@@ -182,6 +182,7 @@ export class PresetNameModal extends Modal {
 			});
 			window.setTimeout(() => text.inputEl.focus(), 0);
 		});
+		nameRow.settingEl.addClass("gcl-name-row");
 		const labels: Record<ViewPart, [string, string]> = {
 			colors: [str.partColors, str.partColorsDesc],
 			filters: [str.partFilters, str.partFiltersDesc],

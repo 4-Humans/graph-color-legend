@@ -440,6 +440,9 @@ export function distinctColor(palette: number[], others: number[], background: n
 	return best;
 }
 
+/** Contrast each shade of a tag family should have against the graph's background. */
+const SHADE_CONTRAST = 3;
+
 /**
  * `n` shades of one color for the members of a tag family: the same hue, lighter and darker, every one
  * showing on the background and easy to tell from the others. The base color itself is one of them.
@@ -449,11 +452,18 @@ export function shadeColors(base: number, n: number, background: number): number
 	if (n <= 1) return [base];
 	const [h, sat] = rgbToHsl(base);
 	const s = Math.max(0.45, sat);
-	const steps: number[] = [];
-	for (let l = 0.2; l <= 0.86; l += 0.01) {
-		const c = hslToRgb(h, s, l);
-		if (contrast(c, background) >= MIN_CONTRAST) steps.push(c);
-	}
+	// Shades of one family sit next to each other, so each should stand out clearly from the background:
+	// 3:1 (WCAG non-text contrast) where the hue allows enough steps, else the plugin's usual minimum.
+	const lightness = (min: number) => {
+		const out: number[] = [];
+		for (let l = 0.2; l <= 0.86; l += 0.01) {
+			const c = hslToRgb(h, s, l);
+			if (contrast(c, background) >= min) out.push(c);
+		}
+		return out;
+	};
+	const clear = lightness(SHADE_CONTRAST);
+	const steps = clear.length >= n * 4 ? clear : lightness(MIN_CONTRAST);
 	if (steps.length === 0) return Array.from({ length: n }, () => base);
 	// Light to dark: the lightest step first.
 	steps.sort((a, b) => luminance(b) - luminance(a));

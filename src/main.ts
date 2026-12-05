@@ -339,6 +339,8 @@ export default class GraphColorLegendPlugin extends Plugin {
 	/** Groups from .obsidian/graph.json, used when the live graph state is not readable. */
 	fileGroups: ColorGroup[] | null = null;
 	private legends = new Map<ContentView, Legend>();
+	/** The settings tab: its lists (views, entries) are stored once and must be refreshed when they change. */
+	private settingTab: GraphColorLegendSettingTab | null = null;
 	/** Notes that give a legend entry its name (front matter `graph-legend`). */
 	legendNotes = new Map<string, LegendNote>();
 	private legendNotesTimer = 0;
@@ -351,7 +353,8 @@ export default class GraphColorLegendPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
-		this.addSettingTab(new GraphColorLegendSettingTab(this.app, this));
+		this.settingTab = new GraphColorLegendSettingTab(this.app, this);
+		this.addSettingTab(this.settingTab);
 		this.addCommands();
 
 		this.app.workspace.onLayoutReady(async () => {
@@ -972,6 +975,7 @@ export default class GraphColorLegendPlugin extends Plugin {
 		if (forLocal) this.settings.localView = name;
 		else if (this.settings.localView === name && legend.isLocal) this.settings.localView = "";
 		await this.saveSettingsQuiet();
+		this.refreshSettingsTab();
 		new Notice(t().presetSaved(name), 4000);
 	}
 
@@ -1114,6 +1118,12 @@ export default class GraphColorLegendPlugin extends Plugin {
 		if (queries.length === known.length && queries.every((q, i) => q === known[i])) return;
 		this.settings.knownQueries = [...queries];
 		void this.saveData(this.settings);
+		this.refreshSettingsTab();
+	}
+
+	/** Settings on 1.13+ are kept as stored definitions: lists whose items came or went need them stored again. */
+	refreshSettingsTab(): void {
+		this.settingTab?.update();
 	}
 
 	async loadSettings(): Promise<void> {
@@ -1184,6 +1194,7 @@ export default class GraphColorLegendPlugin extends Plugin {
 		s.knownQueries = s.knownQueries.map(rewrite);
 		await this.loadFileGroups();
 		await this.saveSettingsAndRefresh();
+		this.refreshSettingsTab();
 		return reached;
 	}
 
@@ -1762,6 +1773,8 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 				await this.plugin.saveSettingsQuiet();
 			}),
 		);
+		// The list and the choice for new local graphs show the new name once typing is done (Enter or leaving the field).
+		setting.controlEl.querySelector("input")?.addEventListener("change", () => this.redraw());
 	}
 
 	/** The view every new local graph opens in. */

@@ -205,6 +205,9 @@
 .gcl-settings-swatch { display: inline-block; margin-right: var(--size-4-2); vertical-align: middle; }
 .gcl-modal-desc { color: var(--text-muted); margin-top: 0; }
 .gcl-rename-input { width: 100%; }
+/* The name field of a new view takes the whole row: it has no label of its own. */
+.gcl-name-row .setting-item-info { display: none; }
+.gcl-name-row .setting-item-control { flex: 1 1 auto; }
 
 /* Phones: bigger touch targets, narrower panel. */
 .is-mobile .gcl-legend { max-width: calc(100% - 72px); }
