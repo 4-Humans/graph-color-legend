@@ -1064,9 +1064,10 @@ export default class GraphColorLegendPlugin extends Plugin {
 
 	/**
 	 * A local graph that just opened takes the view chosen for new local graphs, without a step to undo.
-	 * Its engine may be ready only a moment later, so this tries a few times.
+	 * Its engine may be ready only a moment later (slower on a weak device), so this tries for up to ten seconds.
 	 */
-	private applyLocalView(view: View, tries = 15): void {
+	private applyLocalView(view: View, tries = 50): void {
+		if (!view.containerEl.isConnected) return;
 		const preset = this.settings.presets.find((p) => p.name === this.settings.localView);
 		if (!preset) return;
 		const parts = partsOf(preset);
