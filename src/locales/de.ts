@@ -275,6 +275,8 @@ export const de: Strings = {
 	localAuto: "Lokale Graphen wie den globalen Graphen einfärben",
 	localAutoDesc: "Ein lokaler Graph, der ohne eigene Farbgruppen geöffnet wird, erhält eine Kopie der Gruppen des globalen Graphen. Eigene Gruppen bleiben unberührt. Aus: Die Legende bietet es stattdessen mit einer Schaltfläche an.",
 	aiHeading: "Für KI-Agenten",
+	about: "Über",
+	madeBy: "Von 4 Humans.",
 	aiRule: "Regel für Ihren KI-Agenten",
 	aiRuleDesc: "Wenn ein KI-Agent dem Graphen Farbgruppen hinzufügt, bringt ihm diese Regel bei, ihnen lesbare Namen und gut unterscheidbare Farben zu geben. Fügen Sie sie in AGENTS.md, CLAUDE.md oder eine ähnliche Datei ein. Die Regel ist auf Englisch, für den Agenten.",
 	aiRuleCopy: "Regel kopieren",

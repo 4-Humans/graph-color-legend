@@ -268,6 +268,8 @@ export const zhTW: Strings = {
 	localAuto: "讓局部關聯圖與全域關聯圖同色",
 	localAutoDesc: "開啟時沒有自己顏色群組的局部關聯圖，會得到全域關聯圖群組的一份副本。它自己的群組（如果有）不會被更動。關閉時，圖例會用按鈕提供此操作。",
 	aiHeading: "給 AI 代理",
+	about: "關於",
+	madeBy: "由 4 Humans 製作。",
 	aiRule: "給 AI 代理的規則",
 	aiRuleDesc: "如果 AI 代理在關聯圖中加入顏色群組，這條規則會教它為群組取易讀的名稱並選用容易區分的顏色。請把它貼到 AGENTS.md、CLAUDE.md 或類似檔案中。規則為英文，供代理閱讀。",
 	aiRuleCopy: "複製規則",

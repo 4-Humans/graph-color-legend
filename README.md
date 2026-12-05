@@ -191,6 +191,6 @@ If the plugin helps you, a star on GitHub helps other people find it.
 
 ## License
 
-MIT © 2026 4 Humans
+[Apache License 2.0](LICENSE) © 2026 [4 Humans](https://4humans.io). See [NOTICE](NOTICE).
 
 ---

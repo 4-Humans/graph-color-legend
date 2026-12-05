@@ -275,6 +275,8 @@ export const fr: Strings = {
 	localAuto: "Colorer les graphes locaux comme le graphe global",
 	localAutoDesc: "Un graphe local qui s’ouvre sans groupes de couleur à lui reçoit une copie des groupes du graphe global. Ses propres groupes, s’il en a, ne sont pas touchés. Désactivé : la légende le propose avec un bouton.",
 	aiHeading: "Pour les agents IA",
+	about: "À propos",
+	madeBy: "Créé par 4 Humans.",
 	aiRule: "Règle pour votre agent IA",
 	aiRuleDesc: "Si un agent IA ajoute des groupes de couleur au graphe, cette règle lui apprend à leur donner des noms lisibles et des couleurs faciles à distinguer. Collez-la dans AGENTS.md, CLAUDE.md ou un fichier similaire. La règle est en anglais, pour l’agent.",
 	aiRuleCopy: "Copier la règle",

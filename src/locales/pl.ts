@@ -271,6 +271,8 @@ export const pl: Strings = {
 	localAuto: "Koloruj grafy lokalne jak graf globalny",
 	localAutoDesc: "Graf lokalny, który otwiera się bez własnych grup kolorów, dostaje kopię grup grafu globalnego. Jego własne grupy, jeśli je ma, pozostają bez zmian. Wyłączone: legenda proponuje to przyciskiem.",
 	aiHeading: "Dla agentów AI",
+	about: "O wtyczce",
+	madeBy: "Stworzone przez 4 Humans.",
 	aiRule: "Reguła dla twojego agenta AI",
 	aiRuleDesc: "Jeśli agent AI dodaje do grafu grupy kolorów, ta reguła nauczy go nadawać im czytelne nazwy i łatwe do odróżnienia kolory. Wklej ją do AGENTS.md, CLAUDE.md lub podobnego pliku. Reguła jest po angielsku, dla agenta.",
 	aiRuleCopy: "Kopiuj regułę",

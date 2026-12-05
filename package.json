@@ -1,6 +1,6 @@
 {
 	"name": "graph-color-legend",
-	"version": "2.7.1",
+	"version": "2.7.2",
 	"description": "Obsidian plugin: legend for graph color groups.",
 	"main": "main.js",
 	"scripts": {
@@ -10,7 +10,7 @@
 		"lint": "eslint ."
 	},
 	"author": "4 Humans <support@4humans.io>",
-	"license": "MIT",
+	"license": "Apache-2.0",
 	"homepage": "https://github.com/4-Humans/graph-color-legend#readme",
 	"repository": {
 		"type": "git",
