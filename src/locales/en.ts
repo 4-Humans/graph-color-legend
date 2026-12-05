@@ -269,7 +269,9 @@ export const en = {
 	autoCreated: (n: number) => `Color groups created: ${n}.`,
 	stepAuto: (n: number) => `new color groups: ${n}`,
 	nodeHover: "Show the group of the node under the pointer",
-	nodeHoverDesc: "Point at a node on the graph and its row lights up in the legend: its color group, its tag or “No group”. Uses the graph's internal state, like the highlight. Not on phones.",
+	nodeHoverDesc: "Point at a node on the graph and its row lights up in the legend: its color group, its tag or “No group”. Uses the graph's internal state, like the highlight. Not on phones. Other color groups the note is in pulse in their own colors; with reduced motion in the system they glow steadily.",
+	nodeColorFrom: (note: string, group: string) => `${note}: color from ${group}`,
+	nodeAlsoIn: (groups: string) => `also in ${groups}`,
 	// 2.7.0
 	sectionFolders: "Folders",
 	showFolders: "Show folders",

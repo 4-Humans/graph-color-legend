@@ -267,7 +267,9 @@ export const pl: Strings = {
 	autoCreated: (n: number) => `Utworzone grupy kolorów: ${n}.`,
 	stepAuto: (n: number) => `nowe grupy kolorów: ${n}`,
 	nodeHover: "Pokazuj grupę węzła pod wskaźnikiem",
-	nodeHoverDesc: "Wskaż węzeł na grafie, a jego wiersz podświetli się w legendzie: jego grupa kolorów, tag albo „Bez grupy”. Korzysta z wewnętrznego stanu grafu, tak jak wyróżnianie. Nie działa na telefonach.",
+	nodeHoverDesc: "Wskaż węzeł na grafie, a jego wiersz podświetli się w legendzie: jego grupa kolorów, tag albo „Bez grupy”. Korzysta z wewnętrznego stanu grafu, tak jak wyróżnianie. Nie działa na telefonach. Inne grupy kolorów notatki pulsują swoim kolorem; przy ograniczonym ruchu w systemie świecą równo.",
+	nodeColorFrom: (note: string, group: string) => `${note}: kolor z ${group}`,
+	nodeAlsoIn: (groups: string) => `także w ${groups}`,
 	// 2.7.0
 	sectionFolders: "Foldery",
 	showFolders: "Pokazuj foldery",

@@ -266,7 +266,9 @@ export const ja: Strings = {
 	autoCreated: (n: number) => `カラーグループを ${n} 個作成しました。`,
 	stepAuto: (n: number) => `新しいカラーグループ: ${n}`,
 	nodeHover: "ポインター下のノードのグループを表示",
-	nodeHoverDesc: "グラフのノードを指すと、凡例でその行が光ります: カラーグループ、タグ、または「グループなし」。ハイライトと同じくグラフの内部状態を使います。スマートフォンでは動作しません。",
+	nodeHoverDesc: "グラフのノードを指すと、凡例でその行が光ります: カラーグループ、タグ、または「グループなし」。ハイライトと同じくグラフの内部状態を使います。スマートフォンでは動作しません。 ノートが属する他のカラーグループはそれぞれの色で脈打ちます。システムで視差効果を減らす設定がオンなら、点滅せずに光ります。",
+	nodeColorFrom: (note: string, group: string) => `${note}: ${group} の色`,
+	nodeAlsoIn: (groups: string) => `${groups} にも所属`,
 	// 2.7.0
 	sectionFolders: "フォルダ",
 	showFolders: "フォルダを表示",

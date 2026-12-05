@@ -270,7 +270,9 @@ export const it: Strings = {
 	autoCreated: (n: number) => `Gruppi di colore creati: ${n}.`,
 	stepAuto: (n: number) => `nuovi gruppi di colore: ${n}`,
 	nodeHover: "Mostra il gruppo del nodo sotto il puntatore",
-	nodeHoverDesc: "Punta un nodo del grafo e la sua riga si illumina nella legenda: il suo gruppo di colore, il suo tag o «Senza gruppo». Usa lo stato interno del grafo, come l'evidenziazione. Non sui telefoni.",
+	nodeHoverDesc: "Punta un nodo del grafo e la sua riga si illumina nella legenda: il suo gruppo di colore, il suo tag o «Senza gruppo». Usa lo stato interno del grafo, come l'evidenziazione. Non sui telefoni. Gli altri gruppi di colore della nota pulsano nel loro colore; con il movimento ridotto del sistema restano accesi senza pulsare.",
+	nodeColorFrom: (note: string, group: string) => `${note}: colore da ${group}`,
+	nodeAlsoIn: (groups: string) => `anche in ${groups}`,
 	// 2.7.0
 	sectionFolders: "Cartelle",
 	showFolders: "Mostra le cartelle",

@@ -172,6 +172,11 @@ export class Legend {
 	private justMoved = false;
 	/** Rows of the graph node under the pointer (queries), so they can be marked again after a redraw. */
 	private nodeHoverQueries: string[] = [];
+	/** Other color groups the note under the pointer is in: their rows pulse in their own colors. */
+	private nodeHoverAlso: string[] = [];
+	/** The line under the rows: which group gave the note its color, and which others it is in. */
+	private nodeHoverLine = "";
+	private nodeLineEl: HTMLElement | null = null;
 	private nodeHoverFrame = 0;
 	private nodeHoverTimer = 0;
 	private autoFor: NoteInfo[] | null = null;
@@ -639,6 +644,8 @@ export class Legend {
 
 		const body = el.createDiv({ cls: "gcl-body" });
 		this.bodyEl = body;
+		this.nodeLineEl = el.createDiv({ cls: "gcl-node-line" });
+		this.nodeLineEl.setText(this.nodeHoverLine);
 		this.addResizeHandles();
 		if (!hasAny) {
 			// The offer above already says what to do.
@@ -2269,7 +2276,13 @@ export class Legend {
 	private syncNodeHover(): void {
 		const s = this.plugin.settings;
 		const node = s.nodeHover && s.showLegend && !s.collapsed && !this.drag ? hoveredNode(this.view) : null;
-		this.setNodeHover(node ? this.rowQueries(node) : []);
+		if (!node) {
+			this.setNodeHover([]);
+			return;
+		}
+		const queries = this.rowQueries(node);
+		const also = node.type === "tag" ? [] : this.otherGroups(node, queries);
+		this.setNodeHover(queries, also, node.type === "tag" ? "" : this.nodeLine(node, queries, also));
 	}
 
 	/** The legend rows a node belongs to: its tag, its color group (every group of that color), or "No group". */
@@ -2285,24 +2298,59 @@ export class Legend {
 		return groups.length > 0 ? groups : [UNGROUPED];
 	}
 
-	private setNodeHover(queries: string[]): void {
+	/**
+	 * Color groups below the one that colors the note, which the note is in too. Only groups whose query
+	 * the legend can read: for the others it cannot tell, so it does not guess.
+	 */
+	private otherGroups(node: GraphNode, own: string[]): string[] {
+		const mine = new Set(own);
+		const out: string[] = [];
+		this.groups.forEach((g, i) => {
+			if (mine.has(g.query) || out.includes(g.query)) return;
+			if (this.groupMatches[i]?.has(node.id)) out.push(g.query);
+		});
+		return out;
+	}
+
+	private nodeLine(node: GraphNode, own: string[], also: string[]): string {
+		if (also.length === 0 || own[0] === UNGROUPED) return "";
+		const str = t();
+		const file = this.plugin.app.vault.getAbstractFileByPath(node.id);
+		const note = file instanceof TFile ? file.basename : node.id;
+		const names = (qs: string[]) => qs.map((q) => this.plugin.displayName(q)).join(", ");
+		return `${str.nodeColorFrom(note, names(own))}; ${str.nodeAlsoIn(names(also))}`;
+	}
+
+	private setNodeHover(queries: string[], also: string[] = [], line = ""): void {
 		const now = this.nodeHoverQueries;
-		if (queries.length === now.length && queries.every((q, i) => q === now[i])) return;
+		const same = (a: string[], b: string[]) => a.length === b.length && a.every((q, i) => q === b[i]);
+		if (same(queries, now) && same(also, this.nodeHoverAlso) && line === this.nodeHoverLine) return;
 		this.nodeHoverQueries = queries;
+		this.nodeHoverAlso = also;
+		this.nodeHoverLine = line;
 		this.markNodeRows(true);
 	}
 
 	/** Marks the rows of the node under the pointer. With `reveal`, a row out of sight is scrolled to after a short rest. */
 	private markNodeRows(reveal: boolean): void {
 		const body = this.bodyEl;
+		const on = this.plugin.settings.nodeHover;
+		this.nodeLineEl?.setText(on ? this.nodeHoverLine : "");
 		if (!body) return;
 		window.clearTimeout(this.nodeHoverTimer);
-		const wanted = new Set(this.plugin.settings.nodeHover ? this.nodeHoverQueries : []);
+		const wanted = new Set(on ? this.nodeHoverQueries : []);
+		const also = new Set(on ? this.nodeHoverAlso : []);
+		const colors = new Map(this.groups.map((g) => [g.query, g.rgb] as const));
 		let first: HTMLElement | null = null;
 		for (const row of Array.from(body.querySelectorAll<HTMLElement>(".gcl-row"))) {
-			const on = wanted.has(row.dataset.query ?? "");
-			row.toggleClass("is-node-hover", on);
-			if (on && !first) first = row;
+			const q = row.dataset.query ?? "";
+			const hit = wanted.has(q);
+			const pulse = !hit && also.has(q);
+			row.toggleClass("is-node-hover", hit);
+			row.toggleClass("is-node-also", pulse);
+			const rgb = colors.get(q);
+			if (pulse && rgb !== undefined) row.setCssProps({ "--gcl-also": rgbToHex(rgb) });
+			if (hit && !first) first = row;
 		}
 		if (!first || !reveal) return;
 		const row = first;

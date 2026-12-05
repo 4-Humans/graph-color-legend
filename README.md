@@ -9,7 +9,7 @@ Your graph is a map of your notes. This is its legend and control panel.
 - Lists the graph's color groups in a small legend, with how many nodes each one colors. Works in the global and the local graph, on desktop and mobile.
 - Colors a graph that has no colors yet: suggests color groups by folders, tags or a property, and creates the ones you choose in one step.
 - Point at an entry to highlight its notes. Click to keep it highlighted, or show only the highlighted nodes.
-- Point at a node to see its row in the legend.
+- Point at a node to see its row in the legend; the other color groups its note is in pulse in their own colors.
 - Find any word from your notes on the graph: type it in the legend's search, see the matching notes light up, and open a note at the found place.
 - Shows the tags, properties and folders of the notes in the graph. Turn any of them into a color group in one step.
 - Gives a local graph the colors of the global graph in one press.
@@ -96,7 +96,7 @@ Details: everything read from files is shown as plain text, settings are checked
 
 - **Legend on the graph.** Every color group from the graph settings (Groups) is listed with its color. Works in the global graph and in the local graph. Groups with no notes in the graph are left out (a setting).
 - **Color the graph.** When the global graph has no color groups, the legend offers to create them. A window suggests groups by folders (when nearly all notes lie in one folder, by its subfolders), by tags (top-level tags; a tag with nested tags such as `#project/site` and `#project/docs` is offered as a family in shades of one color, standing together; a note with several tags takes the rarest one) or by the values of one property, and opens with the way that colors the most notes. Each suggestion shows its color and the number of notes it will color; at most twelve are switched on at first. Switch suggestions off, change colors, then press **Color**. The window is also in the header's right-click menu and in the commands; when the graph already has groups, it suggests groups only for the notes without a color and adds them after yours. Notes are not changed, and **Undo** removes the new groups.
-- **From a node to the legend.** Point at a node on the graph and its row lights up in the legend: its color group, its tag, or **No group**. A row out of sight is scrolled into view. Desktop only; a setting turns it off.
+- **From a node to the legend.** Point at a node on the graph and its row lights up in the legend: its color group, its tag, or **No group**. A row out of sight is scrolled into view. A note can be in several color groups but takes the color of the first one; the other groups it is in pulse in their own colors as long as the pointer stays on the node, and a line under the rows names them, for example “Atomic Habits: color from Books; also in Projects, Ideas”. With reduced motion turned on in the system settings, those rows glow steadily instead of pulsing. Desktop only; a setting turns it off.
 - **Tags, properties and folders.** Below the color groups, three collapsible sections list the tags, the property values (for example `status: done`) and the folders of the notes that the graph shows, with the number of notes. They can be highlighted like groups; the notes keep their own colors. Folders are the top-level ones; where nearly all notes lie in one folder, its subfolders are listed instead. Each section can be turned off in the settings.
 - **The global graph's colors in a local graph.** A local graph keeps its own color groups, and a new one has none. The legend offers **Use the global graph's groups** there: one press copies them (a copy, not a link), **Undo** takes them back, **Not needed** hides the offer. Also in the header's right-click menu and in the commands. A setting, off by default, does it by itself for every local graph that opens without groups of its own.
 - **Anywhere on the graph.** Drag the legend by its title to any place on the graph; a short click on the title still collapses it. The place is kept separately for the global and the local graph and stays inside the graph when the window gets smaller. Right-click the header and choose “Back to the corner” to return it.
@@ -138,7 +138,7 @@ Details: everything read from files is shown as plain text, settings are checked
 - Show notes without a group: on by default. A last row for the nodes that no color group colors (grey on the graph).
 - Show tags, show properties, show folders: on or off.
 - Highlight linked notes: on or off.
-- Show the group of the node under the pointer: on by default. Pointing at a node on the graph lights up its row in the legend. Not on phones.
+- Show the group of the node under the pointer: on by default. Pointing at a node on the graph lights up its row in the legend, and the other color groups of its note pulse. Not on phones.
 - Search in note text: on by default. The legend's search also looks in the text of your notes. Turn it off for a very large vault or a slow phone.
 - Show the legend: on or off (also a command).
 - For AI agents: a button copies the rule for the agent's instructions file.

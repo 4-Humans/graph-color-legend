@@ -267,7 +267,9 @@ export const tr: Strings = {
 	autoCreated: (n: number) => `Oluşturulan renk grubu: ${n}.`,
 	stepAuto: (n: number) => `yeni renk grupları: ${n}`,
 	nodeHover: "İşaretçinin altındaki düğümün grubunu göster",
-	nodeHoverDesc: "Grafikte bir düğümü işaret edin, göstergede satırı aydınlansın: renk grubu, etiketi veya “Grupsuz”. Vurgulama gibi grafiğin iç durumunu kullanır. Telefonlarda çalışmaz.",
+	nodeHoverDesc: "Grafikte bir düğümü işaret edin, göstergede satırı aydınlansın: renk grubu, etiketi veya “Grupsuz”. Vurgulama gibi grafiğin iç durumunu kullanır. Telefonlarda çalışmaz. Notun girdiği diğer renk grupları kendi renkleriyle yanıp söner; sistemde hareketi azalt açıksa sabit yanar.",
+	nodeColorFrom: (note: string, group: string) => `${note}: renk ${group} grubundan`,
+	nodeAlsoIn: (groups: string) => `ayrıca ${groups}`,
 	// 2.7.0
 	sectionFolders: "Klasörler",
 	showFolders: "Klasörleri göster",

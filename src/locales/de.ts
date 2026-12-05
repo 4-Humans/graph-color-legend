@@ -271,7 +271,9 @@ export const de: Strings = {
 	autoCreated: (n: number) => `Farbgruppen angelegt: ${n}.`,
 	stepAuto: (n: number) => `neue Farbgruppen: ${n}`,
 	nodeHover: "Gruppe des Knotens unter dem Zeiger anzeigen",
-	nodeHoverDesc: "Zeige auf einen Knoten im Graphen, und seine Zeile leuchtet in der Legende auf: seine Farbgruppe, sein Tag oder „Ohne Gruppe“. Nutzt den internen Zustand des Graphen, wie die Hervorhebung. Nicht auf Telefonen.",
+	nodeHoverDesc: "Zeige auf einen Knoten im Graphen, und seine Zeile leuchtet in der Legende auf: seine Farbgruppe, sein Tag oder „Ohne Gruppe“. Nutzt den internen Zustand des Graphen, wie die Hervorhebung. Nicht auf Telefonen. Andere Farbgruppen der Notiz pulsieren in ihren Farben; bei reduzierter Bewegung im System leuchten sie gleichmäßig.",
+	nodeColorFrom: (note: string, group: string) => `${note}: Farbe von ${group}`,
+	nodeAlsoIn: (groups: string) => `auch in ${groups}`,
 	// 2.7.0
 	sectionFolders: "Ordner",
 	showFolders: "Ordner anzeigen",

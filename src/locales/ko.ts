@@ -266,7 +266,9 @@ export const ko: Strings = {
 	autoCreated: (n: number) => `색상 그룹 ${n}개를 만들었습니다.`,
 	stepAuto: (n: number) => `새 색상 그룹: ${n}`,
 	nodeHover: "포인터 아래 노드의 그룹 표시",
-	nodeHoverDesc: "그래프의 노드를 가리키면 범례에서 해당 행이 밝아집니다: 색상 그룹, 태그 또는 “그룹 없음”. 강조와 마찬가지로 그래프의 내부 상태를 사용합니다. 휴대폰에서는 동작하지 않습니다.",
+	nodeHoverDesc: "그래프의 노드를 가리키면 범례에서 해당 행이 밝아집니다: 색상 그룹, 태그 또는 “그룹 없음”. 강조와 마찬가지로 그래프의 내부 상태를 사용합니다. 휴대폰에서는 동작하지 않습니다. 노트가 속한 다른 색상 그룹은 각자의 색으로 깜박입니다. 시스템에서 동작 줄이기가 켜져 있으면 깜박이지 않고 켜져 있습니다.",
+	nodeColorFrom: (note: string, group: string) => `${note}: ${group}의 색`,
+	nodeAlsoIn: (groups: string) => `${groups}에도 속함`,
 	// 2.7.0
 	sectionFolders: "폴더",
 	showFolders: "폴더 표시",

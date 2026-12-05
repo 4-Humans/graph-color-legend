@@ -271,7 +271,9 @@ export const fr: Strings = {
 	autoCreated: (n: number) => `Groupes de couleur créés : ${n}.`,
 	stepAuto: (n: number) => `nouveaux groupes de couleur : ${n}`,
 	nodeHover: "Afficher le groupe du nœud sous le pointeur",
-	nodeHoverDesc: "Pointez un nœud du graphe et sa ligne s’éclaire dans la légende : son groupe de couleur, son tag ou « Sans groupe ». Utilise l’état interne du graphe, comme la mise en évidence. Pas sur téléphone.",
+	nodeHoverDesc: "Pointez un nœud du graphe et sa ligne s’éclaire dans la légende : son groupe de couleur, son tag ou « Sans groupe ». Utilise l’état interne du graphe, comme la mise en évidence. Pas sur téléphone. Les autres groupes de couleur de la note pulsent dans leur couleur ; avec la réduction des animations du système, ils restent allumés sans pulser.",
+	nodeColorFrom: (note: string, group: string) => `${note} : couleur de ${group}`,
+	nodeAlsoIn: (groups: string) => `aussi dans ${groups}`,
 	// 2.7.0
 	sectionFolders: "Dossiers",
 	showFolders: "Afficher les dossiers",

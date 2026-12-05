@@ -271,7 +271,9 @@ export const pt: Strings = {
 	autoCreated: (n: number) => `Grupos de cor criados: ${n}.`,
 	stepAuto: (n: number) => `novos grupos de cor: ${n}`,
 	nodeHover: "Mostrar o grupo do nó sob o ponteiro",
-	nodeHoverDesc: "Aponte para um nó do grafo e a linha dele acende na legenda: o grupo de cor, a tag ou “Sem grupo”. Usa o estado interno do grafo, como o destaque. Não funciona em celulares.",
+	nodeHoverDesc: "Aponte para um nó do grafo e a linha dele acende na legenda: o grupo de cor, a tag ou “Sem grupo”. Usa o estado interno do grafo, como o destaque. Não funciona em celulares. Os outros grupos de cor da nota pulsam na própria cor; com movimento reduzido no sistema, ficam acesos sem pulsar.",
+	nodeColorFrom: (note: string, group: string) => `${note}: cor de ${group}`,
+	nodeAlsoIn: (groups: string) => `também em ${groups}`,
 	// 2.7.0
 	sectionFolders: "Pastas",
 	showFolders: "Mostrar pastas",
