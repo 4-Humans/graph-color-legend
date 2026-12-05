@@ -204,7 +204,10 @@ export class Legend {
 		this.el.addEventListener("pointerleave", (e) => {
 			this.pointerInside = false;
 			// The legend in front goes back when the mouse is really off it (see onFrontPointerMove).
-			if (e.pointerType === "mouse") this.mouseInside = false;
+			if (e.pointerType === "mouse") {
+				this.mouseInside = false;
+				if (!this.front) this.el.doc.removeEventListener("pointermove", this.onFrontPointerMove, true);
+			}
 			// The message bar waits while the pointer is on the legend, then goes a little later.
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) this.scheduleFlashEnd(FLASH_AFTER_LEAVE_MS);
 			if (this.hoverQuery === null) return;
@@ -214,7 +217,11 @@ export class Legend {
 		this.el.addEventListener("pointerenter", (e) => {
 			this.pointerInside = true;
 			this.mouseInside = e.pointerType === "mouse";
-			if (this.mouseInside) this.setFront(true);
+			if (this.mouseInside) {
+				// From here on the mouse is followed: an "enter" that no "leave" follows must not keep the legend in front.
+				this.el.doc.addEventListener("pointermove", this.onFrontPointerMove, true);
+				this.setFront(true);
+			}
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) window.clearTimeout(this.flashTimer);
 		});
 		view.contentEl.addEventListener("pointermove", this.onGraphPointer);
@@ -270,6 +277,9 @@ export class Legend {
 		const inside =
 			(!!t && typeof t.instanceOf === "function" && t.instanceOf(Node) && this.el.contains(t)) ||
 			(this.front && this.pointOnLegend(e.clientX, e.clientY));
+		// A finger or a pen is in use, or the mouse is pressed elsewhere: no mouse is resting on the legend
+		// (some devices send a mouse "enter" that no "leave" follows).
+		if (e.pointerType !== "mouse" || !inside) this.mouseInside = false;
 		if (inside) {
 			// Forward once the finger is up: its tap, drag or scroll goes to the legend where it is now.
 			this.holding = true;
@@ -297,10 +307,12 @@ export class Legend {
 		}, FRONT_AFTER_TAP_MS);
 	};
 
-	/** While in front: the mouse that left the legend sends it back (wherever it left to). */
+	/** While in front or under the mouse: the mouse that left the legend sends it back (wherever it left to). */
 	private onFrontPointerMove = (e: PointerEvent): void => {
-		if (e.pointerType !== "mouse" || !this.front) return;
-		if (!this.pointOnLegend(e.clientX, e.clientY)) this.setFront(false);
+		if (e.pointerType !== "mouse" || this.pointOnLegend(e.clientX, e.clientY)) return;
+		this.mouseInside = false;
+		if (this.front) this.setFront(false);
+		else this.el.doc.removeEventListener("pointermove", this.onFrontPointerMove, true);
 	};
 
 	private pointOnLegend(x: number, y: number): boolean {
@@ -316,7 +328,7 @@ export class Legend {
 	 * The legend sits inside the graph's tab, which is a layer of its own: raising that would put the
 	 * whole graph over the panel and hide it. So the legend itself moves for that time: into a box of
 	 * the graph view's size that is placed next to the panel, one layer above it. The panel stays where
-	 * it was, is seen around the legend and through it, and works. Menus, windows and hover previews
+	 * it was, is seen around the legend and through it, and works. Windows, notices, menus and tooltips
 	 * of Obsidian stay above the legend.
 	 *
 	 * Every call brings things to what they should be, so a missed event corrects itself
@@ -330,11 +342,21 @@ export class Legend {
 		const content = this.view.contentEl;
 		const leaf = on ? content.closest<HTMLElement>(".workspace-leaf") : null;
 		let cover: HTMLElement | null = null;
-		if (leaf && content.isShown()) {
+		if (leaf && content.isShown() && !this.windowOpen()) {
 			cover = this.front && this.cover && this.stillOver(this.cover) ? this.cover : this.findCover(leaf);
 		}
-		if (cover) this.comeFront(cover);
-		else this.goBack();
+		if (!cover || !leaf) {
+			this.goBack();
+			return;
+		}
+		this.comeFront(cover);
+		// Another panel may lie higher still (a window of one plugin over a bar of another): above that one too.
+		for (let i = 0; i < MAX_HIGHER && this.front; i++) {
+			const higher = this.findCover(leaf, true);
+			// Seen at one point only (in the gap of the legend's round corner, say): the legend is above it already.
+			if (!higher || higher === this.cover || this.onTopOf(higher)) break;
+			this.comeFront(higher, this.cover);
+		}
 	}
 
 	/** Called by the legend's tick. */
@@ -342,7 +364,8 @@ export class Legend {
 		if (!this.holding && (this.front || this.mouseInside)) this.setFront(true);
 	}
 
-	private comeFront(cover: HTMLElement): void {
+	/** Above this panel; `lower` is the panel the legend is above already, to stay with if this one is too high. */
+	private comeFront(cover: HTMLElement, lower: HTMLElement | null = null): void {
 		const parent = cover.parentElement;
 		if (!parent) {
 			this.goBack();
@@ -357,28 +380,51 @@ export class Legend {
 			parent.appendChild(host);
 		}
 		this.dressHost(host);
+		const layer = this.layerAbove(cover);
+		host.style.setProperty("z-index", String(layer));
+		// The bottom bars of phones go one higher still (see styles.css).
+		doc.body.style.setProperty("--gcl-front-layer", String(layer + 1));
 		this.placeHost();
 		this.moveLegend(host);
 		// Really above now? A panel in a layer higher than the legend may take is left alone from then on.
-		const at = this.overlap(cover);
-		const top = at ? doc.elementFromPoint(at.x, at.y) : null;
-		if (top && cover.contains(top)) {
+		if (!this.onTopOf(cover)) {
 			refused.add(cover);
-			this.goBack();
+			if (lower && lower !== cover && !refused.has(lower)) this.comeFront(lower);
+			else this.goBack();
 			return;
 		}
 		this.cover = cover;
-		if (!this.front) doc.addEventListener("pointermove", this.onFrontPointerMove, true);
+		doc.addEventListener("pointermove", this.onFrontPointerMove, true);
 		this.front = true;
 		doc.body.addClass("gcl-legend-front");
 		if (!this.frontFrame) this.frontFrame = this.el.win.requestAnimationFrame(this.followFront);
+	}
+
+	/**
+	 * The layer for the legend's box: one above the panel's own, and never as high as Obsidian's notices,
+	 * menus and tooltips. Most panels sit low; some plugins put theirs above hover previews, a few as high
+	 * as Obsidian's windows (and while such a window is open, the legend stays back: see windowOpen).
+	 */
+	private layerAbove(cover: HTMLElement): number {
+		const win = this.el.win;
+		const body = win.getComputedStyle(this.el.doc.body);
+		const layer = (name: string, usual: number): number => parseInt(body.getPropertyValue(name), 10) || usual;
+		const low = layer("--layer-popover", 30) - 1;
+		const high = layer("--layer-notice", 60) - 2;
+		const own = parseInt(win.getComputedStyle(cover).zIndex, 10) || 0;
+		return Math.min(high, Math.max(low, own + 1));
+	}
+
+	/** A window of Obsidian is open (settings, a dialog, the command palette): nothing of the legend goes over it. */
+	private windowOpen(): boolean {
+		return !!this.el.doc.body.querySelector(".modal-container");
 	}
 
 	private goBack(): void {
 		const doc = this.el.doc;
 		if (this.frontFrame) this.el.win.cancelAnimationFrame(this.frontFrame);
 		this.frontFrame = 0;
-		if (this.front) doc.removeEventListener("pointermove", this.onFrontPointerMove, true);
+		if (!this.mouseInside) doc.removeEventListener("pointermove", this.onFrontPointerMove, true);
 		this.front = false;
 		this.cover = null;
 		const host = this.host;
@@ -386,7 +432,9 @@ export class Legend {
 		if (this.el.parentElement === host) this.moveLegend(this.view.contentEl);
 		host.remove();
 		// Another legend (a second graph) may be in front still.
-		doc.body.toggleClass("gcl-legend-front", !!doc.body.querySelector(".gcl-front > .gcl-legend"));
+		const other = !!doc.body.querySelector(".gcl-front > .gcl-legend");
+		doc.body.toggleClass("gcl-legend-front", other);
+		if (!other) doc.body.style.removeProperty("--gcl-front-layer");
 	}
 
 	/** The legend is where it belongs: in its graph view, or above a panel for the time it is in use. */
@@ -399,7 +447,7 @@ export class Legend {
 		this.frontFrame = 0;
 		if (!this.front) return;
 		const content = this.view.contentEl;
-		if (!content.isConnected || !content.isShown() || !this.host?.isConnected) {
+		if (!content.isConnected || !content.isShown() || !this.host?.isConnected || this.windowOpen()) {
 			this.holding = false;
 			this.setFront(false);
 			return;
@@ -489,8 +537,8 @@ export class Legend {
 		}
 	}
 
-	/** The part of the legend an element lies over, or null when they do not meet. */
-	private overlap(el: Element): { x: number; y: number } | null {
+	/** The part of the legend an element lies over (its middle and its size), or null when they do not meet. */
+	private overlap(el: Element): { x: number; y: number; w: number; h: number } | null {
 		const a = this.el.getBoundingClientRect();
 		const b = el.getBoundingClientRect();
 		const left = Math.max(a.left, b.left);
@@ -498,7 +546,23 @@ export class Legend {
 		const top = Math.max(a.top, b.top);
 		const bottom = Math.min(a.bottom, b.bottom);
 		if (right - left < COVER_MIN || bottom - top < COVER_MIN) return null;
-		return { x: (left + right) / 2, y: (top + bottom) / 2 };
+		return { x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top };
+	}
+
+	/**
+	 * The legend is the top thing where it meets the panel: at the middle of the part they share or
+	 * at one of four points around it (one point alone may fall into the gap of a round corner).
+	 * With nothing shared there is nothing to be under.
+	 */
+	private onTopOf(cover: Element): boolean {
+		const at = this.overlap(cover);
+		if (!at) return true;
+		const doc = this.el.doc;
+		for (const [fx, fy] of [[0, 0], [-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) {
+			const top = doc.elementFromPoint(at.x + at.w * fx, at.y + at.h * fy);
+			if (top && this.el.contains(top)) return true;
+		}
+		return false;
 	}
 
 	private stillOver(cover: Element): boolean {
@@ -514,15 +578,18 @@ export class Legend {
 	 * a panel of any size is found, a narrow bar and a round button too. Then rows of points over the
 	 * legend, for a panel that sits deeper. Obsidian's own bars and windows do not count.
 	 */
-	private findCover(leaf: HTMLElement): HTMLElement | null {
+	private findCover(leaf: HTMLElement, above = false): HTMLElement | null {
 		if (!this.el.isShown()) return null;
 		const r = this.el.getBoundingClientRect();
 		if (r.width < 8 || r.height < 8) return null;
 		const doc = this.el.doc;
 		const win = this.el.win;
 		const outsideAt = (x: number, y: number): HTMLElement | null => {
-			// What lies at the point, the legend itself aside (in front it is the top one there).
-			const top = doc.elementsFromPoint(x, y).find((el) => !this.el.contains(el) && el !== this.host);
+			// What lies at the point, the legend itself aside (in front it is the top one there);
+			// with `above`, only what is over the legend as it stands now.
+			const own = (el: Element): boolean => this.el.contains(el) || el === this.host;
+			const first = doc.elementFromPoint(x, y);
+			const top = above ? (first && !own(first) ? first : null) : doc.elementsFromPoint(x, y).find((el) => !own(el));
 			if (!top || leaf.contains(top) || top.contains(leaf) || top.closest(OWN_LAYERS)) return null;
 			// The whole panel, not the button or the field that happened to be under the point.
 			let root: Element = top;
@@ -557,6 +624,7 @@ export class Legend {
 		for (const type of HOLD_END) this.el.doc.removeEventListener(type, this.onAnyPointerUp, true);
 		window.clearTimeout(this.frontTimer);
 		this.holding = false;
+		this.mouseInside = false;
 		this.goBack();
 		this.view.contentEl.removeEventListener("pointermove", this.onGraphPointer);
 		this.view.contentEl.removeEventListener("pointerleave", this.onGraphLeave);
@@ -2922,6 +2990,8 @@ const COVER_STEP = 16;
 /** A panel covers the legend when they share at least this much, each way (px). */
 const COVER_MIN = 6;
 
+/** How many panels lying one over another the legend climbs above in one go. */
+const MAX_HIGHER = 3;
 /** The legend comes forward this long after the finger is up, so the tap's own click is delivered first (ms). */
 const FRONT_AFTER_TAP_MS = 60;
 /** What ends a touch or a press on the legend. */
@@ -2976,6 +3046,6 @@ const INHERITED = [
 /** Obsidian's own bars, menus and windows, and this plugin's own parts: they are not panels the legend should come above. */
 const OWN_LAYERS =
 	".mobile-navbar, .mobile-toolbar, .status-bar, .titlebar, .workspace-ribbon, .workspace-drawer, .workspace-tab-header-container, " +
-	".menu, .modal-container, .suggestion-container, .popover, .tooltip, .notice-container, .prompt, " +
+	".menu, .modal-container, .suggestion-container, .tooltip, .notice-container, .prompt, " +
 	'[class*="gcl-"]';
 

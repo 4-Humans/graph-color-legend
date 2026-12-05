@@ -650,7 +650,8 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 
 /* 3.1.0: the legend in use comes above panels of other plugins floating over the graph (see Legend.setFront).
    For that time it lies in this box: the graph view's place and size, next to the panel, one layer above it.
-   The box itself takes no clicks; menus, windows and hover previews of Obsidian stay above it. */
+   The box itself takes no clicks. Its layer is set from the code: one above the panel's own, and always
+   under the notices, menus and tooltips of Obsidian; while a window of Obsidian is open, the legend is not in it. */
 .gcl-front {
 	position: fixed;
 	z-index: calc(var(--layer-popover) - 1);
@@ -664,4 +665,4 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 .gcl-front > .gcl-legend { pointer-events: auto; }
 /* The bottom bars of phones stay above the legend in front. */
 body.gcl-legend-front .mobile-navbar,
-body.gcl-legend-front .mobile-toolbar { z-index: var(--layer-popover); }
+body.gcl-legend-front .mobile-toolbar { z-index: var(--gcl-front-layer, var(--layer-popover)); }
