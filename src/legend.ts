@@ -270,6 +270,7 @@ export class Legend {
 	private frontTimer = 0;
 	/** The mouse is on the legend (a finger never is: it only touches). */
 	private mouseInside = false;
+	private restingTicks = 0;
 
 	private onAnyPointerDown = (e: PointerEvent): void => {
 		const t = e.target as Node | null;
@@ -309,7 +310,15 @@ export class Legend {
 
 	/** While in front or under the mouse: the mouse that left the legend sends it back (wherever it left to). */
 	private onFrontPointerMove = (e: PointerEvent): void => {
-		if (e.pointerType !== "mouse" || this.pointOnLegend(e.clientX, e.clientY)) return;
+		if (e.pointerType !== "mouse") return;
+		const on = this.pointOnLegend(e.clientX, e.clientY);
+		if (this.holding) {
+			// A row or the legend's edge is being dragged: where the mouse is when its button comes up decides.
+			this.mouseInside = on;
+			this.frontAfterHold = on;
+			return;
+		}
+		if (on) return;
 		this.mouseInside = false;
 		if (this.front) this.setFront(false);
 		else this.el.doc.removeEventListener("pointermove", this.onFrontPointerMove, true);
@@ -361,7 +370,10 @@ export class Legend {
 
 	/** Called by the legend's tick. */
 	private keepFront(): void {
-		if (!this.holding && (this.front || this.mouseInside)) this.setFront(true);
+		if (this.holding) return;
+		if (this.front) this.setFront(true);
+		// The mouse rests on the legend and nothing covers it: a look now and then, for a panel that opens under it.
+		else if (this.mouseInside && ++this.restingTicks % RESTING_LOOK_TICKS === 0) this.setFront(true);
 	}
 
 	/** Above this panel; `lower` is the panel the legend is above already, to stay with if this one is too high. */
@@ -450,6 +462,12 @@ export class Legend {
 		if (!content.isConnected || !content.isShown() || !this.host?.isConnected || this.windowOpen()) {
 			this.holding = false;
 			this.setFront(false);
+			return;
+		}
+		// The panel went away (closed, taken out): at once to what is right now, not at the next tick.
+		if (this.cover && !this.cover.isConnected && !this.holding) {
+			// Still in front (over another panel) or back: either way that call set up what follows.
+			this.setFront(true);
 			return;
 		}
 		this.placeHost();
@@ -2992,6 +3010,8 @@ const COVER_MIN = 6;
 
 /** How many panels lying one over another the legend climbs above in one go. */
 const MAX_HIGHER = 3;
+/** With the mouse resting on a legend that nothing covers, panels are looked for at every this-many-th tick. */
+const RESTING_LOOK_TICKS = 3;
 /** The legend comes forward this long after the finger is up, so the tap's own click is delivered first (ms). */
 const FRONT_AFTER_TAP_MS = 60;
 /** What ends a touch or a press on the legend. */
