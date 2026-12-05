@@ -203,7 +203,7 @@ export class Legend {
 		}
 		this.el.addEventListener("pointerleave", (e) => {
 			this.pointerInside = false;
-			if (e.pointerType === "mouse") this.setFront(false);
+			if (e.pointerType === "mouse") this.setFront(false, "mouse leave");
 			// The message bar waits while the pointer is on the legend, then goes a little later.
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) this.scheduleFlashEnd(FLASH_AFTER_LEAVE_MS);
 			if (this.hoverQuery === null) return;
@@ -212,7 +212,7 @@ export class Legend {
 		});
 		this.el.addEventListener("pointerenter", (e) => {
 			this.pointerInside = true;
-			if (e.pointerType === "mouse") this.setFront(true);
+			if (e.pointerType === "mouse") this.setFront(true, "mouse enter");
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) window.clearTimeout(this.flashTimer);
 		});
 		view.contentEl.addEventListener("pointermove", this.onGraphPointer);
@@ -250,57 +250,158 @@ export class Legend {
 	private onAnyPointerDown = (e: PointerEvent): void => {
 		const t = e.target as Node | null;
 		const inside = !!t && typeof t.instanceOf === "function" && t.instanceOf(Node) && this.el.contains(t);
-		this.setFront(inside);
+		this.setFront(inside, `${e.pointerType || "?"} ${inside ? "in" : "out:" + describe(t)}`);
 	};
 
 	/**
 	 * While in use, the legend comes above panels of other plugins that float over the graph
 	 * (a search panel and the like); when the person leaves it, those panels are on top again.
-	 * Only when something outside the graph covers the legend: otherwise nothing changes.
+	 * Only when a panel from outside the graph lies over the legend: otherwise nothing changes.
 	 * The legend sits inside the graph's tab, which is a layer of its own, so the tab is raised;
 	 * menus, windows and hover previews of Obsidian stay above it.
+	 *
+	 * Every call brings the classes to what they should be, so a missed event or a class
+	 * taken away corrects itself (the legend's tick calls this while it is in front).
 	 */
-	private setFront(on: boolean): void {
+	private setFront(on: boolean, why = ""): void {
 		const leaf = this.el.closest<HTMLElement>(".workspace-leaf");
 		if (!leaf) return;
-		// Already in front: nothing covers it now because it is in front, so do not look again.
-		if (on && this.front) return;
-		if (on && !this.coveredFromOutside(leaf)) on = false;
-		if (on === this.front) return;
-		this.front = on;
-		for (const el of this.raised) el.removeClass("gcl-raise");
-		this.raised = [];
-		this.el.doc.body.toggleClass("gcl-legend-front", on);
-		if (!on) return;
-		// The tab is a layer of its own, and so may be what holds it: on phones the main area fades out
-		// under the bottom bar (a mask), which makes it a layer too. Each of them is raised, or the tab stays under.
-		for (let el: HTMLElement | null = leaf; el && el !== this.el.doc.body; el = el.parentElement) {
-			if (el === leaf || makesLayer(el)) {
-				el.addClass("gcl-raise");
-				this.raised.push(el);
+		let cover: Element | null = null;
+		if (on) {
+			if (this.front && this.cover && this.stillOver(this.cover)) {
+				// In front already, and the panel it came above is still there (under it now).
+				cover = this.cover;
+			} else {
+				// Look with the tab where Obsidian puts it: only then what is on top says what covers the legend.
+				this.raise(leaf, false);
+				cover = this.findCover(leaf);
 			}
 		}
+		this.cover = cover;
+		this.front = cover !== null;
+		this.raise(leaf, this.front);
+		this.debugNote(why);
 	}
 
+	/** The panel the legend came above: the outermost element of it that is not around the graph tab. */
+	private cover: Element | null = null;
 	private raised: HTMLElement[] = [];
 
-	/** Something that is not part of this graph tab lies over the legend. */
-	private coveredFromOutside(leaf: HTMLElement): boolean {
-		if (!this.el.isShown()) return false;
-		const r = this.el.getBoundingClientRect();
-		if (r.width < 8 || r.height < 8) return false;
-		for (const fy of [0.1, 0.5, 0.9]) {
-			for (const fx of [0.1, 0.5, 0.9]) {
-				const top = this.el.doc.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
-				if (top && !leaf.contains(top)) return true;
+	private raise(leaf: HTMLElement, on: boolean): void {
+		const doc = this.el.doc;
+		// The tab is a layer of its own, and so may be what holds it: on phones the main area fades out
+		// under the bottom bar (a mask), which makes it a layer too. Each of them is raised, or the tab stays under.
+		const want: HTMLElement[] = [];
+		if (on) {
+			for (let el: HTMLElement | null = leaf; el && el !== doc.body; el = el.parentElement) {
+				if (el === leaf || el.hasClass("gcl-raise") || makesLayer(el)) want.push(el);
 			}
 		}
-		return false;
+		for (const el of this.raised) if (!want.includes(el)) el.removeClass("gcl-raise");
+		for (const el of want) el.addClass("gcl-raise");
+		this.raised = want;
+		doc.body.toggleClass("gcl-legend-front", on);
+	}
+
+	/** The part of the legend an element lies over, or null when they do not meet. */
+	private overlap(el: Element): { x: number; y: number } | null {
+		const a = this.el.getBoundingClientRect();
+		const b = el.getBoundingClientRect();
+		const left = Math.max(a.left, b.left);
+		const right = Math.min(a.right, b.right);
+		const top = Math.max(a.top, b.top);
+		const bottom = Math.min(a.bottom, b.bottom);
+		if (right - left < COVER_MIN || bottom - top < COVER_MIN) return null;
+		return { x: (left + right) / 2, y: (top + bottom) / 2 };
+	}
+
+	private stillOver(cover: Element): boolean {
+		if (!cover.isConnected || !this.el.isShown()) return false;
+		if (cover.win.getComputedStyle(cover).visibility === "hidden") return false;
+		return this.overlap(cover) !== null;
+	}
+
+	/**
+	 * A panel that is not part of this graph tab and lies over the legend (the tab is not raised when this runs).
+	 * First the places where plugins put floating panels: next to the tab's own ancestors, and one level
+	 * inside those. Each one that meets the legend is asked for at the middle of the part they share, so
+	 * a panel of any size is found, a narrow bar and a round button too. Then rows of points over the
+	 * legend, for a panel that sits deeper. Obsidian's own bars and windows do not count.
+	 */
+	private findCover(leaf: HTMLElement): Element | null {
+		if (!this.el.isShown()) return null;
+		const r = this.el.getBoundingClientRect();
+		if (r.width < 8 || r.height < 8) return null;
+		const doc = this.el.doc;
+		const win = this.el.win;
+		const outsideAt = (x: number, y: number): Element | null => {
+			const top = doc.elementFromPoint(x, y);
+			if (!top || leaf.contains(top) || top.contains(leaf) || top.closest(OWN_LAYERS)) return null;
+			// The whole panel, not the button or the field that happened to be under the point.
+			let root: Element = top;
+			while (root.parentElement && !root.parentElement.contains(leaf)) root = root.parentElement;
+			return root;
+		};
+		for (let a = leaf.parentElement; a; a = a.parentElement) {
+			for (const child of Array.from(a.children)) {
+				if (child.contains(leaf)) continue;
+				for (const el of [child, ...Array.from(child.children)]) {
+					const pos = win.getComputedStyle(el).position;
+					if (pos !== "fixed" && pos !== "absolute" && pos !== "sticky") continue;
+					const at = this.overlap(el);
+					const found = at && outsideAt(at.x, at.y);
+					if (found) return found;
+				}
+			}
+		}
+		const rows = Math.min(60, Math.max(3, Math.ceil(r.height / COVER_STEP)));
+		for (let i = 0; i <= rows; i++) {
+			const y = Math.min(r.bottom - 2, r.top + 2 + (i * (r.height - 4)) / rows);
+			for (const fx of [0.08, 0.5, 0.92]) {
+				const found = outsideAt(r.left + r.width * fx, y);
+				if (found) return found;
+			}
+		}
+		return null;
+	}
+
+	// ---- A line of facts on the screen, for a device that has no console (data.json: "debug": true) ----
+
+	private debugEl: HTMLElement | null = null;
+	private debugLog: string[] = [];
+	private debugCount = 0;
+
+	private debugNote(why: string): void {
+		if (!this.plugin.settings.debug) return;
+		const cover = this.cover;
+		const doc = this.el.doc;
+		if (!this.debugEl || !this.debugEl.isConnected) this.debugEl = doc.body.createDiv({ cls: "gcl-debug" });
+		if (why) {
+			this.debugCount++;
+			this.debugLog.push(why);
+			if (this.debugLog.length > 5) this.debugLog.shift();
+		}
+		const z = (el: Element): string => el.win.getComputedStyle(el).zIndex;
+		// The layer the cover lives in: its nearest ancestor (or itself) with a z-index of its own.
+		let layer: Element | null = cover;
+		while (layer && (z(layer) === "auto" || isStatic(layer))) layer = layer.parentElement;
+		const r = this.el.getBoundingClientRect();
+		const tag = typeof this.plugin.settings.debug === "string" ? ` [${this.plugin.settings.debug}]` : "";
+		const lines = [
+			`GCL ${this.plugin.manifest.version}${tag} #${this.debugCount} front=${this.front ? 1 : 0}`,
+			`cover: ${cover ? describe(cover) : "-"}${layer ? " in " + describe(layer) + " z=" + z(layer) : ""}`,
+			`raised: ${this.raised.map((el) => describe(el) + " z=" + z(el)).join(", ") || "-"}`,
+			`top: ${describe(doc.elementFromPoint(r.left + r.width / 2, r.top + 12))}`,
+			`last: ${this.debugLog.join(" | ")}`,
+		];
+		this.debugEl.setText(lines.join("\n"));
 	}
 
 	destroy(): void {
 		this.el.doc.removeEventListener("pointerdown", this.onAnyPointerDown, true);
 		this.setFront(false);
+		this.debugEl?.remove();
+		this.debugEl = null;
 		this.view.contentEl.removeEventListener("pointermove", this.onGraphPointer);
 		this.view.contentEl.removeEventListener("pointerleave", this.onGraphLeave);
 		if (this.nodeHoverFrame) this.el.win.cancelAnimationFrame(this.nodeHoverFrame);
@@ -507,6 +608,8 @@ export class Legend {
 				window.setTimeout(() => void this.plugin.replaceGroups(this.view, true, this.plugin.globalGroups()), 0);
 			}
 		}
+		// In front: keep it so (a class taken away, a panel that went away).
+		if (this.front) this.setFront(true);
 		this.refreshAttributes(force, groups);
 		this.countColors(groups);
 		this.updateRings(groups);
@@ -2656,6 +2759,28 @@ export class Legend {
 		if (!r) return;
 		this.plugin.highlighter.set(r, spec);
 	}
+}
+
+/** Distance between the rows of points where the legend looks for a panel lying over it (px). */
+const COVER_STEP = 16;
+/** A panel covers the legend when they share at least this much, each way (px). */
+const COVER_MIN = 6;
+
+/** Obsidian's own bars, menus and windows: they are not panels the legend should come above. */
+const OWN_LAYERS =
+	".mobile-navbar, .mobile-toolbar, .status-bar, .titlebar, .workspace-ribbon, .workspace-drawer, .workspace-tab-header-container, " +
+	".menu, .modal-container, .suggestion-container, .popover, .tooltip, .notice-container, .prompt, .gcl-debug";
+
+function isStatic(el: Element): boolean {
+	return el.win.getComputedStyle(el).position === "static";
+}
+
+/** A short name of an element for the debug line: its tag and first classes. */
+function describe(node: Node | null): string {
+	if (!node) return "null";
+	const el = node as Element;
+	const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
+	return (el.tagName ?? node.nodeName ?? "?").toLowerCase() + (cls ? "." + cls : "");
 }
 
 /** The element starts a layer of its own (a stacking context) that can be raised with z-index. */
