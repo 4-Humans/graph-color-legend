@@ -1568,7 +1568,7 @@ export default class GraphColorLegendPlugin extends Plugin {
 			if (!this.legends.has(view)) this.legends.set(view, new Legend(this, view, isLocal));
 		}
 		for (const [view, legend] of this.legends) {
-			if (!seen.has(view) || !view.contentEl.contains(legend.el)) {
+			if (!seen.has(view) || !legend.inPlace()) {
 				legend.destroy();
 				this.legends.delete(view);
 			}

@@ -203,7 +203,8 @@ export class Legend {
 		}
 		this.el.addEventListener("pointerleave", (e) => {
 			this.pointerInside = false;
-			if (e.pointerType === "mouse") this.setFront(false);
+			// The legend in front goes back when the mouse is really off it (see onFrontPointerMove).
+			if (e.pointerType === "mouse") this.mouseInside = false;
 			// The message bar waits while the pointer is on the legend, then goes a little later.
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) this.scheduleFlashEnd(FLASH_AFTER_LEAVE_MS);
 			if (this.hoverQuery === null) return;
@@ -212,13 +213,15 @@ export class Legend {
 		});
 		this.el.addEventListener("pointerenter", (e) => {
 			this.pointerInside = true;
-			if (e.pointerType === "mouse") this.setFront(true);
+			this.mouseInside = e.pointerType === "mouse";
+			if (this.mouseInside) this.setFront(true);
 			if (this.flashMsg && this.flashSticky(this.flashMsg)) window.clearTimeout(this.flashTimer);
 		});
 		view.contentEl.addEventListener("pointermove", this.onGraphPointer);
 		view.contentEl.addEventListener("pointerleave", this.onGraphLeave);
 		// Before the legend's own handlers stop it: a touch on the legend brings it forward, one anywhere else sends it back.
 		this.el.doc.addEventListener("pointerdown", this.onAnyPointerDown, true);
+		for (const type of HOLD_END) this.el.doc.addEventListener(type, this.onAnyPointerUp, true);
 		this.watchControls();
 		this.update(true);
 	}
@@ -244,62 +247,246 @@ export class Legend {
 		sync();
 	}
 
-	/** True while the legend is in use (pointer on it, or touched last) and its graph is raised over other panels. */
+	/** True while the legend is in use (pointer on it, or touched last) and stands above a panel lying over it. */
 	private front = false;
+	/** The panel the legend came above: the outermost element of it that is not around the graph tab. */
+	private cover: HTMLElement | null = null;
+	/** Where the legend lives while in front: a box of the graph view's size next to that panel, one layer above it. */
+	private host: HTMLElement | null = null;
+	private hostLeft = 0;
+	private hostTop = 0;
+	private frontFrame = 0;
+	/** A pointer is down on the legend: the legend does not change its place under a finger or in a drag. */
+	private holding = false;
+	/** What was asked for meanwhile: done once that pointer is up. */
+	private frontAfterHold: boolean | null = null;
+	private frontTimer = 0;
+	/** The mouse is on the legend (a finger never is: it only touches). */
+	private mouseInside = false;
 
 	private onAnyPointerDown = (e: PointerEvent): void => {
 		const t = e.target as Node | null;
-		const inside = !!t && typeof t.instanceOf === "function" && t.instanceOf(Node) && this.el.contains(t);
-		this.setFront(inside);
+		// In front the legend is the top thing in its own place: a touch there is a touch on it, whatever it was sent to.
+		const inside =
+			(!!t && typeof t.instanceOf === "function" && t.instanceOf(Node) && this.el.contains(t)) ||
+			(this.front && this.pointOnLegend(e.clientX, e.clientY));
+		if (inside) {
+			// Forward once the finger is up: its tap, drag or scroll goes to the legend where it is now.
+			this.holding = true;
+			this.frontAfterHold = true;
+		} else if (this.holding) {
+			this.frontAfterHold = false;
+		} else {
+			this.setFront(false);
+		}
 	};
+
+	private onAnyPointerUp = (e: Event): void => {
+		if (!this.holding) return;
+		// A finger that scrolls the legend loses its pointer first (pointercancel) and is lifted later (touchend).
+		if (e.type === "pointercancel" && (e as PointerEvent).pointerType === "touch") return;
+		if (e.type.startsWith("touch") && (e as TouchEvent).touches.length > 0) return;
+		this.holding = false;
+		const want = this.frontAfterHold;
+		this.frontAfterHold = null;
+		if (want === null) return;
+		// A moment later: the click of this touch is delivered first.
+		window.clearTimeout(this.frontTimer);
+		this.frontTimer = window.setTimeout(() => {
+			if (!this.holding) this.setFront(want);
+		}, FRONT_AFTER_TAP_MS);
+	};
+
+	/** While in front: the mouse that left the legend sends it back (wherever it left to). */
+	private onFrontPointerMove = (e: PointerEvent): void => {
+		if (e.pointerType !== "mouse" || !this.front) return;
+		if (!this.pointOnLegend(e.clientX, e.clientY)) this.setFront(false);
+	};
+
+	private pointOnLegend(x: number, y: number): boolean {
+		const r = this.el.getBoundingClientRect();
+		return x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1;
+	}
 
 	/**
 	 * While in use, the legend comes above panels of other plugins that float over the graph
 	 * (a search panel and the like); when the person leaves it, those panels are on top again.
 	 * Only when a panel from outside the graph lies over the legend: otherwise nothing changes.
-	 * The legend sits inside the graph's tab, which is a layer of its own, so the tab is raised;
-	 * menus, windows and hover previews of Obsidian stay above it.
 	 *
-	 * Every call brings the classes to what they should be, so a missed event or a class
-	 * taken away corrects itself (the legend's tick calls this while it is in front).
+	 * The legend sits inside the graph's tab, which is a layer of its own: raising that would put the
+	 * whole graph over the panel and hide it. So the legend itself moves for that time: into a box of
+	 * the graph view's size that is placed next to the panel, one layer above it. The panel stays where
+	 * it was, is seen around the legend and through it, and works. Menus, windows and hover previews
+	 * of Obsidian stay above the legend.
+	 *
+	 * Every call brings things to what they should be, so a missed event corrects itself
+	 * (the legend's tick calls this while it is in front).
 	 */
 	private setFront(on: boolean): void {
-		const leaf = this.el.closest<HTMLElement>(".workspace-leaf");
-		if (!leaf) return;
-		let cover: Element | null = null;
-		if (on) {
-			if (this.front && this.cover && this.stillOver(this.cover)) {
-				// In front already, and the panel it came above is still there (under it now).
-				cover = this.cover;
-			} else {
-				// Look with the tab where Obsidian puts it: only then what is on top says what covers the legend.
-				this.raise(leaf, false);
-				cover = this.findCover(leaf);
-			}
+		if (this.holding) {
+			this.frontAfterHold = on;
+			return;
 		}
-		this.cover = cover;
-		this.front = cover !== null;
-		this.raise(leaf, this.front);
+		const content = this.view.contentEl;
+		const leaf = on ? content.closest<HTMLElement>(".workspace-leaf") : null;
+		let cover: HTMLElement | null = null;
+		if (leaf && content.isShown()) {
+			cover = this.front && this.cover && this.stillOver(this.cover) ? this.cover : this.findCover(leaf);
+		}
+		if (cover) this.comeFront(cover);
+		else this.goBack();
 	}
 
-	/** The panel the legend came above: the outermost element of it that is not around the graph tab. */
-	private cover: Element | null = null;
-	private raised: HTMLElement[] = [];
+	/** Called by the legend's tick. */
+	private keepFront(): void {
+		if (!this.holding && (this.front || this.mouseInside)) this.setFront(true);
+	}
 
-	private raise(leaf: HTMLElement, on: boolean): void {
+	private comeFront(cover: HTMLElement): void {
+		const parent = cover.parentElement;
+		if (!parent) {
+			this.goBack();
+			return;
+		}
 		const doc = this.el.doc;
-		// The tab is a layer of its own, and so may be what holds it: on phones the main area fades out
-		// under the bottom bar (a mask), which makes it a layer too. Each of them is raised, or the tab stays under.
-		const want: HTMLElement[] = [];
-		if (on) {
-			for (let el: HTMLElement | null = leaf; el && el !== doc.body; el = el.parentElement) {
-				if (el === leaf || el.hasClass("gcl-raise") || makesLayer(el)) want.push(el);
+		const host = this.host ?? (this.host = doc.createElement("div"));
+		host.className = "gcl-front";
+		if (host.parentElement !== parent) {
+			// Back home first: the legend is moved with care (focus, scroll), its box is not.
+			if (this.el.parentElement === host) this.moveLegend(this.view.contentEl);
+			parent.appendChild(host);
+		}
+		this.dressHost(host);
+		this.placeHost();
+		this.moveLegend(host);
+		// Really above now? A panel in a layer higher than the legend may take is left alone from then on.
+		const at = this.overlap(cover);
+		const top = at ? doc.elementFromPoint(at.x, at.y) : null;
+		if (top && cover.contains(top)) {
+			refused.add(cover);
+			this.goBack();
+			return;
+		}
+		this.cover = cover;
+		if (!this.front) doc.addEventListener("pointermove", this.onFrontPointerMove, true);
+		this.front = true;
+		doc.body.addClass("gcl-legend-front");
+		if (!this.frontFrame) this.frontFrame = this.el.win.requestAnimationFrame(this.followFront);
+	}
+
+	private goBack(): void {
+		const doc = this.el.doc;
+		if (this.frontFrame) this.el.win.cancelAnimationFrame(this.frontFrame);
+		this.frontFrame = 0;
+		if (this.front) doc.removeEventListener("pointermove", this.onFrontPointerMove, true);
+		this.front = false;
+		this.cover = null;
+		const host = this.host;
+		if (!host) return;
+		if (this.el.parentElement === host) this.moveLegend(this.view.contentEl);
+		host.remove();
+		// Another legend (a second graph) may be in front still.
+		doc.body.toggleClass("gcl-legend-front", !!doc.body.querySelector(".gcl-front > .gcl-legend"));
+	}
+
+	/** The legend is where it belongs: in its graph view, or above a panel for the time it is in use. */
+	inPlace(): boolean {
+		return this.view.contentEl.contains(this.el) || (this.front && !!this.host && this.host.contains(this.el));
+	}
+
+	/** While in front, the box follows the graph view; a graph view that went away takes the legend back. */
+	private followFront = (): void => {
+		this.frontFrame = 0;
+		if (!this.front) return;
+		const content = this.view.contentEl;
+		if (!content.isConnected || !content.isShown() || !this.host?.isConnected) {
+			this.holding = false;
+			this.setFront(false);
+			return;
+		}
+		this.placeHost();
+		this.frontFrame = this.el.win.requestAnimationFrame(this.followFront);
+	};
+
+	/** The box takes the place and the size of the graph view, so the legend lies in it exactly as it did there. */
+	private placeHost(): void {
+		const host = this.host;
+		if (!host) return;
+		const content = this.view.contentEl;
+		const r = content.getBoundingClientRect();
+		const set = (name: string, px: number): void => {
+			const value = `${Math.round(px * 100) / 100}px`;
+			if (host.style.getPropertyValue(name) !== value) host.style.setProperty(name, value);
+		};
+		set("width", r.width);
+		set("height", r.height);
+		set("left", this.hostLeft);
+		set("top", this.hostTop);
+		// Measured, not assumed: something around may shift what "fixed" is counted from.
+		const h = host.getBoundingClientRect();
+		if (Math.abs(r.left - h.left) > 0.25 || Math.abs(r.top - h.top) > 0.25) {
+			this.hostLeft += r.left - h.left;
+			this.hostTop += r.top - h.top;
+			set("left", this.hostLeft);
+			set("top", this.hostTop);
+		}
+		host.toggleClass("gcl-controls-open", content.hasClass("gcl-controls-open"));
+	}
+
+	/** The box hands the legend what it got from the graph view around it: colors, sizes, fonts, the view's kind. */
+	private dressHost(host: HTMLElement): void {
+		const content = this.view.contentEl;
+		const cs = this.el.win.getComputedStyle(content);
+		for (const name of INHERITED) {
+			const value = cs.getPropertyValue(name);
+			if (value && host.style.getPropertyValue(name) !== value) host.style.setProperty(name, value);
+		}
+		const type = content.closest(".workspace-leaf-content")?.getAttribute("data-type");
+		if (type) host.setAttribute("data-type", type);
+	}
+
+	/** Put the legend into another parent and keep what a move loses: the keyboard focus and the scrolled places. */
+	private moveLegend(parent: HTMLElement): void {
+		const el = this.el;
+		if (el.parentElement === parent) return;
+		const doc = el.doc;
+		const active = doc.activeElement;
+		const focused = active && active.instanceOf(HTMLElement) && el.contains(active) ? active : null;
+		const field = focused && (focused.instanceOf(HTMLInputElement) || focused.instanceOf(HTMLTextAreaElement)) ? focused : null;
+		let range: [number, number] | null = null;
+		try {
+			if (field && field.selectionStart !== null && field.selectionEnd !== null) range = [field.selectionStart, field.selectionEnd];
+		} catch {
+			// A field without a text selection (a color, a number).
+		}
+		const scrolled: [Element, number, number][] = [];
+		for (const node of [el, ...Array.from(el.querySelectorAll("*"))]) {
+			if (node.scrollTop || node.scrollLeft) scrolled.push([node, node.scrollTop, node.scrollLeft]);
+		}
+		// Where the browser can move an element as it is (focus, scroll and all), it does; elsewhere they are put back.
+		const mover = parent as HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
+		let moved = false;
+		if (typeof mover.moveBefore === "function") {
+			try {
+				mover.moveBefore(el, null);
+				moved = true;
+			} catch {
+				// Not possible between these two places: the usual way below.
 			}
 		}
-		for (const el of this.raised) if (!want.includes(el)) el.removeClass("gcl-raise");
-		for (const el of want) el.addClass("gcl-raise");
-		this.raised = want;
-		doc.body.toggleClass("gcl-legend-front", on);
+		if (!moved) parent.appendChild(el);
+		for (const [node, top, left] of scrolled) {
+			if (node.scrollTop !== top) node.scrollTop = top;
+			if (node.scrollLeft !== left) node.scrollLeft = left;
+		}
+		if (focused && doc.activeElement !== focused) {
+			focused.focus({ preventScroll: true });
+			try {
+				if (field && range) field.setSelectionRange(range[0], range[1]);
+			} catch {
+				// See above.
+			}
+		}
 	}
 
 	/** The part of the legend an element lies over, or null when they do not meet. */
@@ -315,31 +502,32 @@ export class Legend {
 	}
 
 	private stillOver(cover: Element): boolean {
-		if (!cover.isConnected || !this.el.isShown()) return false;
+		if (!cover.isConnected || !this.el.isShown() || refused.has(cover)) return false;
 		if (cover.win.getComputedStyle(cover).visibility === "hidden") return false;
 		return this.overlap(cover) !== null;
 	}
 
 	/**
-	 * A panel that is not part of this graph tab and lies over the legend (the tab is not raised when this runs).
+	 * A panel that is not part of this graph tab and lies over the legend (or under it, when the legend is in front).
 	 * First the places where plugins put floating panels: next to the tab's own ancestors, and one level
 	 * inside those. Each one that meets the legend is asked for at the middle of the part they share, so
 	 * a panel of any size is found, a narrow bar and a round button too. Then rows of points over the
 	 * legend, for a panel that sits deeper. Obsidian's own bars and windows do not count.
 	 */
-	private findCover(leaf: HTMLElement): Element | null {
+	private findCover(leaf: HTMLElement): HTMLElement | null {
 		if (!this.el.isShown()) return null;
 		const r = this.el.getBoundingClientRect();
 		if (r.width < 8 || r.height < 8) return null;
 		const doc = this.el.doc;
 		const win = this.el.win;
-		const outsideAt = (x: number, y: number): Element | null => {
-			const top = doc.elementFromPoint(x, y);
+		const outsideAt = (x: number, y: number): HTMLElement | null => {
+			// What lies at the point, the legend itself aside (in front it is the top one there).
+			const top = doc.elementsFromPoint(x, y).find((el) => !this.el.contains(el) && el !== this.host);
 			if (!top || leaf.contains(top) || top.contains(leaf) || top.closest(OWN_LAYERS)) return null;
 			// The whole panel, not the button or the field that happened to be under the point.
 			let root: Element = top;
 			while (root.parentElement && !root.parentElement.contains(leaf)) root = root.parentElement;
-			return root;
+			return root.instanceOf(HTMLElement) && !refused.has(root) ? root : null;
 		};
 		for (let a = leaf.parentElement; a; a = a.parentElement) {
 			for (const child of Array.from(a.children)) {
@@ -366,7 +554,10 @@ export class Legend {
 
 	destroy(): void {
 		this.el.doc.removeEventListener("pointerdown", this.onAnyPointerDown, true);
-		this.setFront(false);
+		for (const type of HOLD_END) this.el.doc.removeEventListener(type, this.onAnyPointerUp, true);
+		window.clearTimeout(this.frontTimer);
+		this.holding = false;
+		this.goBack();
 		this.view.contentEl.removeEventListener("pointermove", this.onGraphPointer);
 		this.view.contentEl.removeEventListener("pointerleave", this.onGraphLeave);
 		if (this.nodeHoverFrame) this.el.win.cancelAnimationFrame(this.nodeHoverFrame);
@@ -574,7 +765,7 @@ export class Legend {
 			}
 		}
 		// In front: keep it so (a class taken away, a panel that went away).
-		if (this.front) this.setFront(true);
+		this.keepFront();
 		this.refreshAttributes(force, groups);
 		this.countColors(groups);
 		this.updateRings(groups);
@@ -2731,27 +2922,60 @@ const COVER_STEP = 16;
 /** A panel covers the legend when they share at least this much, each way (px). */
 const COVER_MIN = 6;
 
-/** Obsidian's own bars, menus and windows: they are not panels the legend should come above. */
+/** The legend comes forward this long after the finger is up, so the tap's own click is delivered first (ms). */
+const FRONT_AFTER_TAP_MS = 60;
+/** What ends a touch or a press on the legend. */
+const HOLD_END = ["pointerup", "pointercancel", "touchend", "touchcancel"];
+
+/** Panels the legend could not come above: their layer is higher than the one the legend may take. */
+const refused = new WeakSet<Element>();
+
+/** What the legend takes from the graph view around it, handed on by its box while it is in front. */
+const INHERITED = [
+	"color",
+	"font-family",
+	"font-size",
+	"font-weight",
+	"line-height",
+	"letter-spacing",
+	"direction",
+	"text-align",
+	"--background-modifier-active-hover",
+	"--background-modifier-border",
+	"--background-modifier-form-field",
+	"--background-modifier-hover",
+	"--background-primary",
+	"--background-secondary",
+	"--font-monospace",
+	"--font-semibold",
+	"--font-ui-small",
+	"--font-ui-smaller",
+	"--graph-node",
+	"--interactive-accent",
+	"--radius-m",
+	"--radius-s",
+	"--shadow-l",
+	"--shadow-s",
+	"--size-2-1",
+	"--size-2-2",
+	"--size-2-3",
+	"--size-4-1",
+	"--size-4-2",
+	"--size-4-3",
+	"--size-4-6",
+	"--text-accent",
+	"--text-error",
+	"--text-faint",
+	"--text-highlight-bg",
+	"--text-muted",
+	"--text-normal",
+	"--text-on-accent",
+	"--text-warning",
+];
+
+/** Obsidian's own bars, menus and windows, and this plugin's own parts: they are not panels the legend should come above. */
 const OWN_LAYERS =
 	".mobile-navbar, .mobile-toolbar, .status-bar, .titlebar, .workspace-ribbon, .workspace-drawer, .workspace-tab-header-container, " +
-	".menu, .modal-container, .suggestion-container, .popover, .tooltip, .notice-container, .prompt";
+	".menu, .modal-container, .suggestion-container, .popover, .tooltip, .notice-container, .prompt, " +
+	'[class*="gcl-"]';
 
-/** The element starts a layer of its own (a stacking context) that can be raised with z-index. */
-function makesLayer(el: HTMLElement): boolean {
-	const s = el.win.getComputedStyle(el);
-	if (s.position === "static") return false;
-	if (s.zIndex !== "auto") return true;
-	const none = (v: string): boolean => v === "" || v === "none" || v === "normal" || v === "auto";
-	return (
-		!none(s.transform) ||
-		!none(s.filter) ||
-		!none(s.backdropFilter) ||
-		!none(s.perspective) ||
-		!none(s.clipPath) ||
-		!none(s.maskImage) ||
-		!none(s.mixBlendMode) ||
-		s.isolation === "isolate" ||
-		parseFloat(s.opacity) < 1 ||
-		/paint|layout|strict|content/.test(s.contain)
-	);
-}
