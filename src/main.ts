@@ -1419,6 +1419,7 @@ export default class GraphColorLegendPlugin extends Plugin {
 
 /** The site of 4 Humans, who make Graph Color Legend. */
 const SITE = "https://4humans.io";
+const MAKER = "4 Humans";
 
 class GraphColorLegendSettingTab extends PluginSettingTab {
 	constructor(
@@ -1526,10 +1527,19 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		return `Graph Color Legend ${this.plugin.manifest.version}`;
 	}
 
+	/** "Made by 4 Humans." with the name as a link to the site. */
 	private aboutDesc(): DocumentFragment {
+		const text = t().madeBy;
+		const at = text.indexOf(MAKER);
 		return createFragment((f) => {
-			f.appendText(`${t().madeBy} `);
-			f.createEl("a", { text: "4humans.io", href: SITE });
+			if (at < 0) {
+				f.appendText(`${text} `);
+				f.createEl("a", { text: SITE.replace("https://", ""), href: SITE });
+				return;
+			}
+			f.appendText(text.slice(0, at));
+			f.createEl("a", { text: MAKER, href: SITE });
+			f.appendText(text.slice(at + MAKER.length));
 		});
 	}
 
