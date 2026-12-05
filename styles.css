@@ -641,5 +641,6 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 	overflow-wrap: anywhere;
+	white-space: pre-line;
 }
 .gcl-node-line:empty { display: none; }

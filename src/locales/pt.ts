@@ -274,6 +274,10 @@ export const pt: Strings = {
 	nodeHoverDesc: "Aponte para um nó do grafo e a linha dele acende na legenda: o grupo de cor, a tag ou “Sem grupo”. Usa o estado interno do grafo, como o destaque. Não funciona em celulares. Os outros grupos de cor da nota pulsam na própria cor; com movimento reduzido no sistema, ficam acesos sem pulsar.",
 	nodeColorFrom: (note: string, group: string) => `${note}: cor de ${group}`,
 	nodeAlsoIn: (groups: string) => `também em ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} estão ocultos: as notas deles já têm a cor de grupos acima, e "${setting}" está ativado nas configurações. Desative essa configuração para vê-los na legenda.`
+			: `${groups} está oculto: as notas dele já têm a cor de grupos acima, e "${setting}" está ativado nas configurações. Desative essa configuração para ver ${groups} na legenda.`,
 	// 2.7.0
 	sectionFolders: "Pastas",
 	showFolders: "Mostrar pastas",

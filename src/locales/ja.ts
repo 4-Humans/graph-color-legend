@@ -269,6 +269,8 @@ export const ja: Strings = {
 	nodeHoverDesc: "グラフのノードを指すと、凡例でその行が光ります: カラーグループ、タグ、または「グループなし」。ハイライトと同じくグラフの内部状態を使います。スマートフォンでは動作しません。 ノートが属する他のカラーグループはそれぞれの色で脈打ちます。システムで視差効果を減らす設定がオンなら、点滅せずに光ります。",
 	nodeColorFrom: (note: string, group: string) => `${note}: ${group} の色`,
 	nodeAlsoIn: (groups: string) => `${groups} にも所属`,
+	nodeHiddenAlso: (groups: string, _many: boolean, setting: string) =>
+		`${groups} は非表示です: そのノートはすでに上のグループの色になっていて、設定で「${setting}」がオンです。凡例に表示するには、この設定をオフにしてください。`,
 	// 2.7.0
 	sectionFolders: "フォルダ",
 	showFolders: "フォルダを表示",

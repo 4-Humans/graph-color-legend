@@ -270,6 +270,10 @@ export const pl: Strings = {
 	nodeHoverDesc: "Wskaż węzeł na grafie, a jego wiersz podświetli się w legendzie: jego grupa kolorów, tag albo „Bez grupy”. Korzysta z wewnętrznego stanu grafu, tak jak wyróżnianie. Nie działa na telefonach. Inne grupy kolorów notatki pulsują swoim kolorem; przy ograniczonym ruchu w systemie świecą równo.",
 	nodeColorFrom: (note: string, group: string) => `${note}: kolor z ${group}`,
 	nodeAlsoIn: (groups: string) => `także w ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} są ukryte: ich notatki mają już kolor grup wyżej, a w ustawieniach włączono „${setting}”. Wyłącz to ustawienie, aby zobaczyć je w legendzie.`
+			: `${groups} jest ukryta: jej notatki mają już kolor grup wyżej, a w ustawieniach włączono „${setting}”. Wyłącz to ustawienie, aby zobaczyć ${groups} w legendzie.`,
 	// 2.7.0
 	sectionFolders: "Foldery",
 	showFolders: "Pokazuj foldery",

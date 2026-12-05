@@ -269,6 +269,8 @@ export const ko: Strings = {
 	nodeHoverDesc: "그래프의 노드를 가리키면 범례에서 해당 행이 밝아집니다: 색상 그룹, 태그 또는 “그룹 없음”. 강조와 마찬가지로 그래프의 내부 상태를 사용합니다. 휴대폰에서는 동작하지 않습니다. 노트가 속한 다른 색상 그룹은 각자의 색으로 깜박입니다. 시스템에서 동작 줄이기가 켜져 있으면 깜박이지 않고 켜져 있습니다.",
 	nodeColorFrom: (note: string, group: string) => `${note}: ${group}의 색`,
 	nodeAlsoIn: (groups: string) => `${groups}에도 속함`,
+	nodeHiddenAlso: (groups: string, _many: boolean, setting: string) =>
+		`${groups} 숨겨짐: 해당 노트는 이미 위쪽 그룹의 색으로 칠해져 있고, 설정에서 "${setting}"이(가) 켜져 있습니다. 범례에서 보려면 이 설정을 끄세요.`,
 	// 2.7.0
 	sectionFolders: "폴더",
 	showFolders: "폴더 표시",

@@ -273,6 +273,10 @@ export const it: Strings = {
 	nodeHoverDesc: "Punta un nodo del grafo e la sua riga si illumina nella legenda: il suo gruppo di colore, il suo tag o «Senza gruppo». Usa lo stato interno del grafo, come l'evidenziazione. Non sui telefoni. Gli altri gruppi di colore della nota pulsano nel loro colore; con il movimento ridotto del sistema restano accesi senza pulsare.",
 	nodeColorFrom: (note: string, group: string) => `${note}: colore da ${group}`,
 	nodeAlsoIn: (groups: string) => `anche in ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} sono nascosti: le loro note hanno già il colore di gruppi più in alto e nelle impostazioni è attivo «${setting}». Disattiva questa impostazione per vederli nella legenda.`
+			: `${groups} è nascosto: le sue note hanno già il colore di gruppi più in alto e nelle impostazioni è attivo «${setting}». Disattiva questa impostazione per vedere ${groups} nella legenda.`,
 	// 2.7.0
 	sectionFolders: "Cartelle",
 	showFolders: "Mostra le cartelle",

@@ -2288,7 +2288,7 @@ export class Legend {
 			return;
 		}
 		// Pointer moves over the same node change nothing: skip the work until the node or the groups change.
-		const key = `${node.id}\n${this.matchVersion}\n${this.signature}`;
+		const key = `${node.id}\n${this.matchVersion}\n${this.signature}\n${this.editing}\n${this.searching()}`;
 		if (key === this.nodeHoverKey) return;
 		this.nodeHoverKey = key;
 		if (node.type === "tag") {
@@ -2358,7 +2358,22 @@ export class Legend {
 		const file = this.plugin.app.vault.getAbstractFileByPath(node.id);
 		const note = file instanceof TFile ? file.basename : node.id;
 		const names = (qs: string[]) => qs.map((q) => this.plugin.displayName(q)).join(", ");
-		return `${str.nodeColorFrom(note, names(own))}; ${str.nodeAlsoIn(names(also))}`;
+		const line = `${str.nodeColorFrom(note, names(own))}; ${str.nodeAlsoIn(names(also))}`;
+		const hidden = this.hiddenEmpty(also);
+		if (hidden.length === 0) return line;
+		return `${line}\n${str.nodeHiddenAlso(names(hidden), hidden.length > 1, str.hideEmpty)}`;
+	}
+
+	/**
+	 * Groups out of the legend only because "hide empty groups" leaves them out: their notes all take the color of
+	 * groups above. Their rows cannot pulse, so the line under the legend says why. Not groups hidden with the eye.
+	 */
+	private hiddenEmpty(queries: string[]): string[] {
+		if (!this.plugin.settings.hideEmpty || this.editing || this.searching()) return [];
+		return queries.filter((q) => {
+			const i = this.groups.findIndex((g) => g.query === q);
+			return i >= 0 && this.stateOf(q) === "visible" && this.isEmpty(this.groupInfo(i));
+		});
 	}
 
 	private setNodeHover(queries: string[], also: string[] = [], line = ""): void {

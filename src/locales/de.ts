@@ -274,6 +274,10 @@ export const de: Strings = {
 	nodeHoverDesc: "Zeige auf einen Knoten im Graphen, und seine Zeile leuchtet in der Legende auf: seine Farbgruppe, sein Tag oder „Ohne Gruppe“. Nutzt den internen Zustand des Graphen, wie die Hervorhebung. Nicht auf Telefonen. Andere Farbgruppen der Notiz pulsieren in ihren Farben; bei reduzierter Bewegung im System leuchten sie gleichmäßig.",
 	nodeColorFrom: (note: string, group: string) => `${note}: Farbe von ${group}`,
 	nodeAlsoIn: (groups: string) => `auch in ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} sind ausgeblendet: Ihre Notizen sind schon von Gruppen weiter oben gefärbt, und in den Einstellungen ist „${setting}“ an. Schalte diese Einstellung aus, um sie in der Legende zu sehen.`
+			: `${groups} ist ausgeblendet: Ihre Notizen sind schon von Gruppen weiter oben gefärbt, und in den Einstellungen ist „${setting}“ an. Schalte diese Einstellung aus, um ${groups} in der Legende zu sehen.`,
 	// 2.7.0
 	sectionFolders: "Ordner",
 	showFolders: "Ordner anzeigen",

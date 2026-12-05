@@ -267,6 +267,8 @@ export const zhTW: Strings = {
 	nodeHoverDesc: "指向關聯圖中的節點，圖例中對應的列會亮起：它的顏色群組、標籤或「無群組」。與醒目提示一樣使用關聯圖的內部狀態。在手機上無法使用。筆記所屬的其他顏色群組會以各自的顏色閃爍；若系統開啟了減少動態效果，則保持常亮。",
 	nodeColorFrom: (note: string, group: string) => `${note}：顏色來自 ${group}`,
 	nodeAlsoIn: (groups: string) => `也屬於 ${groups}`,
+	nodeHiddenAlso: (groups: string, _many: boolean, setting: string) =>
+		`${groups} 已隱藏：其筆記已由上方的群組著色，且設定中開啟了「${setting}」。關閉此設定即可在圖例中看到。`,
 	// 2.7.0
 	sectionFolders: "資料夾",
 	showFolders: "顯示資料夾",

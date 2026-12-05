@@ -272,6 +272,10 @@ export const en = {
 	nodeHoverDesc: "Point at a node on the graph and its row lights up in the legend: its color group, its tag or “No group”. Uses the graph's internal state, like the highlight. Not on phones. Other color groups the note is in pulse in their own colors; with reduced motion in the system they glow steadily.",
 	nodeColorFrom: (note: string, group: string) => `${note}: color from ${group}`,
 	nodeAlsoIn: (groups: string) => `also in ${groups}`,
+	nodeHiddenAlso: (groups: string, many: boolean, setting: string) =>
+		many
+			? `${groups} are hidden: their notes are already colored by groups above, and "${setting}" is on in the settings. Turn this setting off to see them in the legend.`
+			: `${groups} is hidden: its notes are already colored by groups above, and "${setting}" is on in the settings. Turn this setting off to see ${groups} in the legend.`,
 	// 2.7.0
 	sectionFolders: "Folders",
 	showFolders: "Show folders",

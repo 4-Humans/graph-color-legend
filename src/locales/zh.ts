@@ -267,6 +267,8 @@ export const zh: Strings = {
 	nodeHoverDesc: "指向关系图中的节点，图例中对应的行会亮起：它的颜色分组、标签或“无分组”。与高亮一样使用关系图的内部状态。在手机上不可用。笔记所属的其他颜色分组会以各自的颜色闪烁；如果系统开启了减少动态效果，则保持常亮。",
 	nodeColorFrom: (note: string, group: string) => `${note}：颜色来自 ${group}`,
 	nodeAlsoIn: (groups: string) => `也属于 ${groups}`,
+	nodeHiddenAlso: (groups: string, _many: boolean, setting: string) =>
+		`${groups} 已隐藏：其笔记已由上方的分组着色，且设置中开启了“${setting}”。关闭此设置即可在图例中看到。`,
 	// 2.7.0
 	sectionFolders: "文件夹",
 	showFolders: "显示文件夹",
