@@ -263,6 +263,8 @@ export class Legend {
 	private setFront(on: boolean): void {
 		const leaf = this.el.closest<HTMLElement>(".workspace-leaf");
 		if (!leaf) return;
+		// Already in front: nothing covers it now because it is in front, so do not look again.
+		if (on && this.front) return;
 		if (on && !this.coveredFromOutside(leaf)) on = false;
 		if (on === this.front) return;
 		this.front = on;
