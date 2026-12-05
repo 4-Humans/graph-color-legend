@@ -2,6 +2,16 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 3.0.0 (2026-12-05)
+
+Graph views, shades for nested tags, and only new Obsidian.
+
+- **Graph views.** Save the whole look of the graph under a name and switch to it in one click from the bookmark button in the legend header. When saving, choose what the view keeps: color groups, filters (search, tags, attachments, existing files only, orphans), display (arrows, text fade, node size, link thickness) and forces; in a local graph also its depth and link directions. Applying a view changes only those parts, and **Undo** brings the graph back as it was.
+- **Local graphs that remember.** Choose a view for new local graphs, when saving it or in the settings: every local graph then opens in it, and its depth and filters no longer start over each time.
+- **Shades for nested tags.** **Color the graph** by tags now offers `#project/site`, `#project/docs` and `#project/plans` as one family: shades of one color that stand together in the legend, with `#project` itself taking the rest of its notes. Up to four nested tags get a shade of their own.
+- **Your sets are kept.** Sets of color groups saved before become views of color groups and work as before.
+- **Obsidian 1.13 or newer.** The settings are drawn only the new way, the one that shows up in Obsidian's settings search. On an older Obsidian, 2.7.2 stays installed.
+
 ## 2.7.2 (2026-12-05)
 
 Who makes Graph Color Legend, said more clearly.
