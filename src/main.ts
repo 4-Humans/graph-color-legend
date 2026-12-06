@@ -1,5 +1,5 @@
 import { App, Menu, normalizePath, Notice, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, View } from "obsidian";
-import { trackStockTheme } from "./theme-mode";
+import { markLook, trackStockTheme, trackThemeLooks } from "./theme-mode";
 import {
 	ColorGroup,
 	getGraphPluginInstance,
@@ -371,6 +371,21 @@ export default class GraphColorLegendPlugin extends Plugin {
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		trackStockTheme(this, "gcl-stock-theme");
+		trackThemeLooks(this, "gcl-probe", [
+			markLook("--gcl-mark-bg", "--gcl-mark-text"),
+			// A chosen legend row looks like the chosen note in the file list.
+			{
+				draw: (box) => {
+					const self = box
+						.createDiv({ cls: "nav-files-container" })
+						.createDiv({ cls: "tree-item nav-file" })
+						.createDiv({ cls: "tree-item-self is-clickable nav-file-title is-active" });
+					return { bg: self, text: self.createDiv({ cls: "tree-item-inner nav-file-title-content", text: "x" }) };
+				},
+				bg: "--gcl-active-bg",
+				text: "--gcl-active-text",
+			},
+		]);
 		this.settingTab = new GraphColorLegendSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
 		this.addCommands();

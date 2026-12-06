@@ -2,6 +2,15 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 3.2.1 (2026-12-06)
+
+With a community theme, the legend now looks like part of the theme. With Obsidian's own theme nothing changes.
+
+- **Undo** and **Redo** are the theme's plain icons, without red and green.
+- The buttons in the legend's messages are the theme's own: its main button to confirm, its warning button to undo or drop.
+- A chosen row looks like the chosen note in the theme's file list; found words, like the theme's highlight.
+- The plugin's description tells how it follows your theme.
+
 ## 3.2.0 (2026-12-06)
 
 The legend dresses in the colors of your theme.

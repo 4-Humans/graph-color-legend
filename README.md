@@ -20,7 +20,7 @@ Your graph is a map of your notes. This is its legend and control panel.
 - Put the legend in a corner or drag it by its title anywhere on the graph. Choose a roomy list or a compact view.
 - Copy the legend as a picture or save it in the vault, for notes and slides.
 - Save the whole look of the graph as a named view (color groups, filters, display, forces, a local graph's depth) and switch views in one click. Open every new local graph in the view you choose, so its depth and filters do not start over.
-- Search, resize and collapse the legend. Follows your theme, available in 13 languages. Needs Obsidian 1.13 or newer.
+- Search, resize and collapse the legend. Looks like part of your theme: its buttons, icons, highlights and text size; with Obsidian's own theme it keeps the bright colors of 4 Humans. Available in 13 languages. Needs Obsidian 1.13 or newer.
 
 ![The legend in the corner of the graph; rings mark the notes in several groups](screenshots/screenshot-legend.png)
 
@@ -127,7 +127,7 @@ Details: everything read from files is shown as plain text, settings are checked
 - **Graph views.** The bookmark button in the legend header saves what the graph shows now as a named view and applies saved views, for example “Project work” and “Overview”. When saving, choose what the view keeps: color groups, filters (search, tags, attachments, existing files only, orphans), display (arrows, text fade, node size, link thickness), forces, and for a local graph its depth and link directions. Applying a view changes only those parts and can be undone. A view saved in a local graph can also be the one every new local graph opens in, so its depth and filters do not start over; the same choice is in the plugin settings. Views are renamed or deleted in the plugin settings. Sets of color groups saved before 3.0 are views of color groups.
 - **Commands.** Undo and redo, show or hide the legend, search the legend and notes, clear all highlights, show only highlighted nodes, highlight linked notes, apply a graph view, switch the compact style, copy or save the legend as a picture, copy the legend as text, color the graph, use the global graph's color groups in a local graph. No hotkeys are set by default; add your own in Settings → Hotkeys.
 - **Desktop and mobile.** No Node.js or Electron APIs. Touch targets are larger on phones.
-- **Follows your theme.** Uses Obsidian's CSS variables.
+- **Follows your theme.** With any theme other than Obsidian's own, the legend looks as the theme draws its own parts: **Undo** and **Redo** are its plain icons, a button that confirms is its main button, a button that undoes or drops is its warning button, a chosen row looks like the chosen note in its file list and found words like its highlight. With Obsidian's own theme the legend keeps the bright blue, red and green of 4 Humans. The text has the theme's size unless you choose your own. The colors of your groups and the rings stay as you set them.
 - **Your language.** The plugin's menus follow the Obsidian interface language: English, Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish and Turkish. Other languages fall back to English. Names and tags can be written in any script, and emoji work in tags too. Translations other than English and Russian were made without a native speaker; corrections are welcome as issues or pull requests (files in `src/locales/`).
 
 </details>
@@ -137,7 +137,8 @@ Details: everything read from files is shown as plain text, settings are checked
 
 - Position: a corner of the graph (top left by default) or anywhere, by dragging the title.
 - Style: list or compact.
-- Font size and background opacity.
+- Font size from the theme: on by default. Turn it off to set the size yourself.
+- Background opacity.
 - Highlight on hover: on or off.
 - Show in local graph: on or off. A local graph without its own color groups gets an offer to use the global graph's; without that, and with no tags or properties to list, it gets no legend.
 - Color local graphs like the global graph: off by default. A local graph that opens without color groups of its own gets a copy of the global graph's groups.

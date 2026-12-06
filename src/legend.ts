@@ -1239,9 +1239,9 @@ export class Legend {
 		const str = t();
 		const bar = this.el.createDiv({ cls: "gcl-flash gcl-lost" });
 		bar.createSpan({ cls: "gcl-flash-text", text: str.groupsLost(this.plugin.settings.groupsBackup.length) });
-		const restore = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo", text: str.groupsRestore });
+		const restore = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo mod-cta", text: str.groupsRestore });
 		restore.addEventListener("click", () => void this.plugin.restoreGroupsBackup(this));
-		const drop = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-undo", text: str.groupsKeepEmpty });
+		const drop = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-undo mod-warning", text: str.groupsKeepEmpty });
 		drop.addEventListener("click", () => void this.plugin.dropGroupsBackup());
 	}
 
@@ -1270,7 +1270,7 @@ export class Legend {
 		const str = t();
 		const bar = this.el.createDiv({ cls: "gcl-flash gcl-auto-offer" });
 		bar.createSpan({ cls: "gcl-flash-text", text: str.localOffer });
-		const go = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo", text: str.localTake(this.plugin.globalGroups().length) });
+		const go = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo mod-cta", text: str.localTake(this.plugin.globalGroups().length) });
 		go.addEventListener("click", () => this.takeGlobalGroups());
 		const no = bar.createEl("button", { cls: "gcl-flash-button", text: str.groupsKeepEmpty });
 		no.addEventListener("click", () => {
@@ -1323,7 +1323,7 @@ export class Legend {
 		const str = t();
 		const bar = this.el.createDiv({ cls: "gcl-flash gcl-auto-offer" });
 		bar.createSpan({ cls: "gcl-flash-text", text: str.autoOffer });
-		const go = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo", text: str.autoButton });
+		const go = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo mod-cta", text: str.autoButton });
 		go.addEventListener("click", () => this.openAutoGroups());
 		const no = bar.createEl("button", { cls: "gcl-flash-button", text: str.groupsKeepEmpty });
 		no.addEventListener("click", () => {
@@ -1361,7 +1361,7 @@ export class Legend {
 		const str = t();
 		const bar = this.el.createDiv({ cls: "gcl-flash gcl-lost" });
 		bar.createSpan({ cls: "gcl-flash-text", text: str.removedBar(this.plugin.settings.pendingRemoved.length) });
-		const review = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo", text: str.removedReview });
+		const review = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-redo mod-cta", text: str.removedReview });
 		review.addEventListener("click", () => this.plugin.openRemovedReview());
 	}
 
@@ -1375,7 +1375,7 @@ export class Legend {
 			show.addEventListener("click", () => new PathsModal(this.plugin.app, str.skippedTitle, f.skipped).open());
 		}
 		if (f.undo) {
-			const btn = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-undo", text: str.undo });
+			const btn = bar.createEl("button", { cls: "gcl-flash-button gcl-flash-undo mod-warning", text: str.undo });
 			btn.addEventListener("click", () => void this.plugin.undo(this));
 		}
 		const close = bar.createEl("button", { cls: "gcl-icon-button gcl-flash-close clickable-icon" });
