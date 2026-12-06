@@ -1,8 +1,8 @@
 /* Graph Color Legend */
 .gcl-legend {
 	--gcl-font-size: 13px;
-	/* Bright blue for highlighted entries: clearly brighter than the grey of normal ones. */
-	--gcl-select: #2f8cff;
+	/* Highlighted entries: the theme's accent. With Obsidian's own theme, the 4 Humans bright blue (below). */
+	--gcl-select: var(--interactive-accent);
 	--gcl-bg-opacity: 85%;
 	position: absolute;
 	z-index: 1;
@@ -123,7 +123,8 @@
 .gcl-eye.is-selected,
 .gcl-eye.is-selected:hover { color: var(--gcl-select); }
 .gcl-clear-all.is-disabled { opacity: 0.35; }
-.menu .gcl-menu-select .menu-item-icon { color: #2f8cff; }
+.menu .gcl-menu-select .menu-item-icon { color: var(--interactive-accent); }
+.gcl-stock-theme .menu .gcl-menu-select .menu-item-icon { color: #2f8cff; }
 
 /* Resize handles on the free sides of the legend. */
 .gcl-resize { position: absolute; z-index: 1; touch-action: none; }
@@ -334,15 +335,39 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 .gcl-preview-warning.is-hidden { display: none; }
 
 /* Undo and redo arrows; the message bar under the header. */
-/* Same red and green as the Load and Save buttons of the checklist template. */
-.gcl-legend { --gcl-undo: #FF0A2A; --gcl-redo: #14F08F; }
+/* Any theme: its own red and green, its warning and accent buttons, no glow.
+   Obsidian's own theme: the 4 Humans look, neon red and green with a glow (the same as GistWise). */
+.gcl-legend {
+	--gcl-undo: var(--color-red);
+	--gcl-redo: var(--color-green);
+	--gcl-undo-glow: transparent;
+	--gcl-redo-glow: transparent;
+	--gcl-redo-button-glow: transparent;
+	--gcl-undo-bg: var(--background-modifier-error);
+	--gcl-undo-text: var(--text-on-accent);
+	--gcl-redo-bg: var(--interactive-accent);
+	--gcl-redo-text: var(--text-on-accent);
+}
+.gcl-stock-theme .gcl-legend {
+	--gcl-select: #2f8cff;
+	--gcl-undo: #FF0A2A;
+	--gcl-redo: #14F08F;
+	--gcl-undo-glow: rgba(255, 20, 40, 0.65);
+	--gcl-redo-glow: rgba(20, 240, 143, 0.45);
+	--gcl-redo-button-glow: rgba(20, 240, 143, 0.55);
+	--gcl-undo-bg: #FF0A2A;
+	--gcl-undo-text: #fff;
+	--gcl-redo-bg: #14F08F;
+	/* Dark text, because the green is light. */
+	--gcl-redo-text: #04210f;
+}
 .gcl-undo:not(.is-disabled), .gcl-undo:not(.is-disabled):hover {
 	color: var(--gcl-undo);
-	filter: drop-shadow(0 0 3px rgba(255, 20, 40, 0.65));
+	filter: drop-shadow(0 0 3px var(--gcl-undo-glow));
 }
 .gcl-redo:not(.is-disabled), .gcl-redo:not(.is-disabled):hover {
 	color: var(--gcl-redo);
-	filter: drop-shadow(0 0 3px rgba(20, 240, 143, 0.45));
+	filter: drop-shadow(0 0 3px var(--gcl-redo-glow));
 }
 .gcl-undo.is-disabled, .gcl-redo.is-disabled { opacity: 0.35; cursor: default; }
 .gcl-flash {
@@ -361,18 +386,18 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 .gcl-flash-text { flex: 1 1 8em; min-width: 0; }
 .gcl-flash-button.gcl-flash-button { height: auto; padding: var(--size-2-1) var(--size-4-2); font-size: 0.9em; }
 .gcl-flash-undo.gcl-flash-undo, .gcl-flash-undo.gcl-flash-undo:hover {
-	color: #fff;
-	background-color: var(--gcl-undo);
+	color: var(--gcl-undo-text);
+	background-color: var(--gcl-undo-bg);
 	border: none;
-	box-shadow: 0 0 10px rgba(255, 20, 40, 0.65);
+	box-shadow: 0 0 10px var(--gcl-undo-glow);
 }
 .gcl-flash-undo.gcl-flash-undo:hover { filter: brightness(1.1); }
-/* The green one: confirm (restore). Dark text, because the green is light. */
+/* The confirming one (restore, take, review): the theme's accent button; green with Obsidian's own theme. */
 .gcl-flash-redo.gcl-flash-redo, .gcl-flash-redo.gcl-flash-redo:hover {
-	color: #04210f;
-	background-color: var(--gcl-redo);
+	color: var(--gcl-redo-text);
+	background-color: var(--gcl-redo-bg);
 	border: none;
-	box-shadow: 0 0 10px rgba(20, 240, 143, 0.55);
+	box-shadow: 0 0 10px var(--gcl-redo-button-glow);
 }
 .gcl-flash-redo.gcl-flash-redo:hover { filter: brightness(1.1); }
 .gcl-preview-note { color: var(--text-muted); margin: var(--size-4-2) 0; }
