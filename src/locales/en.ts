@@ -46,6 +46,8 @@ export const en = {
 	bottomRight: "Bottom right",
 	fontSize: "Font size",
 	fontSizeDesc: "Size of the legend text, in pixels.",
+	themeFont: "Font size from the theme",
+	themeFontDesc: "The legend text has the size of the theme's interface text. Off: choose the size yourself.",
 	opacity: "Background opacity",
 	opacityDesc: "How solid the legend background is, in percent.",
 	highlight: "Highlight on hover",

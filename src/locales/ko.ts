@@ -46,6 +46,8 @@ export const ko: Strings = {
 	bottomRight: "오른쪽 아래",
 	fontSize: "글자 크기",
 	fontSizeDesc: "범례 글자 크기(픽셀).",
+	themeFont: "테마 글자 크기",
+	themeFontDesc: "범례 글자를 테마 인터페이스 글자와 같은 크기로 표시합니다. 끄면 크기를 직접 정합니다.",
 	opacity: "배경 불투명도",
 	opacityDesc: "범례 배경의 불투명도(퍼센트).",
 	highlight: "마우스를 올리면 강조",

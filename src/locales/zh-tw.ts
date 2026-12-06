@@ -47,6 +47,8 @@ export const zhTW: Strings = {
 	bottomRight: "右下",
 	fontSize: "字型大小",
 	fontSizeDesc: "圖例文字大小（像素）。",
+	themeFont: "使用主題字型大小",
+	themeFontDesc: "圖例文字與主題介面文字大小相同。關閉：自行設定大小。",
 	opacity: "背景不透明度",
 	opacityDesc: "圖例背景的不透明程度（百分比）。",
 	highlight: "滑鼠移過時醒目提示",

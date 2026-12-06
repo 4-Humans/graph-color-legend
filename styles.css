@@ -1,6 +1,7 @@
 /* Graph Color Legend */
 .gcl-legend {
-	--gcl-font-size: 13px;
+	/* The theme's small interface text, or the size from the settings (set on the legend). */
+	--gcl-font-size: var(--font-ui-small);
 	/* Highlighted entries: the theme's accent. With Obsidian's own theme, the 4 Humans bright blue (below). */
 	--gcl-select: var(--interactive-accent);
 	--gcl-bg-opacity: 85%;

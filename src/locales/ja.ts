@@ -46,6 +46,8 @@ export const ja: Strings = {
 	bottomRight: "右下",
 	fontSize: "文字サイズ",
 	fontSizeDesc: "凡例の文字の大きさ（ピクセル）。",
+	themeFont: "テーマの文字サイズ",
+	themeFontDesc: "凡例の文字をテーマのインターフェースの文字と同じ大きさにします。オフ：大きさを自分で選びます。",
 	opacity: "背景の不透明度",
 	opacityDesc: "凡例の背景の不透明度（パーセント）。",
 	highlight: "ホバーでハイライト",

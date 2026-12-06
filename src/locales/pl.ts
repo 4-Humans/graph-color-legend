@@ -46,6 +46,8 @@ export const pl: Strings = {
 	bottomRight: "Na dole po prawej",
 	fontSize: "Rozmiar czcionki",
 	fontSizeDesc: "Rozmiar tekstu legendy w pikselach.",
+	themeFont: "Rozmiar czcionki z motywu",
+	themeFontDesc: "Tekst legendy ma rozmiar tekstu interfejsu motywu. Wyłączone: wybierz rozmiar samodzielnie.",
 	opacity: "Krycie tła",
 	opacityDesc: "Jak bardzo kryjące jest tło legendy, w procentach.",
 	highlight: "Wyróżniaj po najechaniu",

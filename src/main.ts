@@ -46,6 +46,8 @@ export interface LegendOffset {
 export interface GraphColorLegendSettings {
 	collapsed: boolean;
 	position: Position;
+	/** The legend text has the size of the theme's small interface text; off: the size below. */
+	themeFont: boolean;
 	fontSize: number;
 	opacity: number;
 	highlight: boolean;
@@ -133,6 +135,7 @@ const MAX_PRESET_GROUPS = 200;
 const DEFAULT_SETTINGS: GraphColorLegendSettings = {
 	collapsed: false,
 	position: "top-left",
+	themeFont: true,
 	fontSize: 13,
 	opacity: 85,
 	highlight: true,
@@ -174,6 +177,7 @@ const STYLES: LegendStyle[] = ["list", "compact"];
 const CONTROL_KEYS = [
 	"position",
 	"style",
+	"themeFont",
 	"fontSize",
 	"opacity",
 	"highlight",
@@ -277,6 +281,13 @@ export function sanitizeSettings(raw: unknown): GraphColorLegendSettings {
 	return {
 		collapsed: typeof d.collapsed === "boolean" ? d.collapsed : DEFAULT_SETTINGS.collapsed,
 		position: POSITIONS.includes(d.position as Position) ? (d.position as Position) : DEFAULT_SETTINGS.position,
+		// Before 3.2 the size was always the plugin's own: whoever changed it keeps it.
+		themeFont:
+			typeof d.themeFont === "boolean"
+				? d.themeFont
+				: typeof d.fontSize === "number" && d.fontSize !== DEFAULT_SETTINGS.fontSize
+					? false
+					: DEFAULT_SETTINGS.themeFont,
 		fontSize: clampNumber(d.fontSize, 10, 20, DEFAULT_SETTINGS.fontSize),
 		opacity: clampNumber(d.opacity, 30, 100, DEFAULT_SETTINGS.opacity),
 		highlight: typeof d.highlight === "boolean" ? d.highlight : DEFAULT_SETTINGS.highlight,
@@ -1606,12 +1617,31 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 	}
 
 	/** Toggles, sliders and the dropdowns of the tab. */
-	private controls(): { key: ControlKey; name: string; desc: string; kind: "toggle" | "slider" | "dropdown"; min?: number; max?: number; step?: number }[] {
+	private controls(): {
+		key: ControlKey;
+		name: string;
+		desc: string;
+		kind: "toggle" | "slider" | "dropdown";
+		min?: number;
+		max?: number;
+		step?: number;
+		visible?: () => boolean;
+	}[] {
 		const str = t();
 		return [
 			{ key: "position", name: str.position, desc: str.positionDesc, kind: "dropdown" },
 			{ key: "style", name: str.style, desc: str.styleDesc, kind: "dropdown" },
-			{ key: "fontSize", name: str.fontSize, desc: str.fontSizeDesc, kind: "slider", min: 10, max: 20, step: 1 },
+			{ key: "themeFont", name: str.themeFont, desc: str.themeFontDesc, kind: "toggle" },
+			{
+				key: "fontSize",
+				name: str.fontSize,
+				desc: str.fontSizeDesc,
+				kind: "slider",
+				min: 10,
+				max: 20,
+				step: 1,
+				visible: () => !this.plugin.settings.themeFont,
+			},
 			{ key: "opacity", name: str.opacity, desc: str.opacityDesc, kind: "slider", min: 30, max: 100, step: 5 },
 			{ key: "highlight", name: str.highlight, desc: str.highlightDesc, kind: "toggle" },
 			{ key: "showInLocalGraph", name: str.localGraph, desc: str.localGraphDesc, kind: "toggle" },
@@ -1651,7 +1681,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 		const str = t();
 		const s = this.plugin.settings;
 		const items: SettingDefinitionItem[] = this.controls().map((c): SettingDefinitionItem => {
-			const base = { name: c.name, desc: c.desc };
+			const base = { name: c.name, desc: c.desc, ...(c.visible ? { visible: c.visible } : {}) };
 			if (c.kind === "toggle") return { ...base, control: { type: "toggle", key: c.key } };
 			if (c.kind === "slider")
 				return { ...base, control: { type: "slider", key: c.key, min: c.min ?? 0, max: c.max ?? 100, step: c.step ?? 1 } };
@@ -1726,6 +1756,8 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 	setControlValue(key: string, value: unknown): Promise<void> {
 		const s = this.plugin.settings as unknown as Record<string, unknown>;
 		if (CONTROL_KEYS.includes(key as ControlKey) && typeof value === typeof s[key]) s[key] = value;
+		// The own size shows only while the theme's size is off.
+		if (key === "themeFont") this.update();
 		return this.plugin.saveSettingsAndRefresh();
 	}
 

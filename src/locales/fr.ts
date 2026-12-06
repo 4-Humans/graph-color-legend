@@ -48,6 +48,8 @@ export const fr: Strings = {
 	bottomRight: "En bas à droite",
 	fontSize: "Taille du texte",
 	fontSizeDesc: "Taille du texte de la légende, en pixels.",
+	themeFont: "Taille du texte du thème",
+	themeFontDesc: "Le texte de la légende a la taille du texte de l'interface du thème. Désactivé : choisissez la taille vous-même.",
 	opacity: "Opacité du fond",
 	opacityDesc: "Opacité du fond de la légende, en pourcentage.",
 	highlight: "Mettre en évidence au survol",

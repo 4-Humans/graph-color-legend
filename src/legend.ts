@@ -873,6 +873,7 @@ export class Legend {
 			s.position,
 			s.style,
 			s.offset[this.sizeKey],
+			s.themeFont,
 			s.fontSize,
 			s.opacity,
 			s.highlight,
@@ -974,7 +975,7 @@ export class Legend {
 		const localEmpty = this.groups.length === 0 && this.attrs.tags.length === 0 && this.attrs.properties.length === 0;
 		el.toggleClass("is-empty-local", this.isLocal && localEmpty && !localOffer);
 		el.setCssProps({
-			"--gcl-font-size": `${s.fontSize}px`,
+			"--gcl-font-size": s.themeFont ? "var(--font-ui-small)" : `${s.fontSize}px`,
 			"--gcl-bg-opacity": `${s.opacity}%`,
 		});
 		this.applySize(s.collapsed ? null : s.size[this.sizeKey]);

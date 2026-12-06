@@ -5,6 +5,7 @@ What changed in each version of Graph Color Legend, newest first. The same notes
 ## Unreleased
 
 - **Colors of your theme.** The legend's buttons and highlights now take their colors from the Obsidian theme you use: the selection frame from its accent color, **Undo** and **Redo** from its red and green, with no glow. The bright blue, red and green of 4 Humans stay only with Obsidian's own theme. Switch themes, and the legend follows at once, in every window. The colors of your groups and the rings stay as you set them.
+- **Font size from the theme.** New setting, on by default: the legend text has the size of the theme's interface text. Turn it off to choose the size yourself, as before. If you had already changed the size, it stays yours.
 
 ## 3.1.0 (2026-12-05)
 
