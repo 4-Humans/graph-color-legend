@@ -49,6 +49,8 @@ export const pt: Strings = {
 	bottomRight: "Inferior direito",
 	fontSize: "Tamanho da fonte",
 	fontSizeDesc: "Tamanho do texto da legenda, em pixels.",
+	themeFont: "Tamanho da fonte do tema",
+	themeFontDesc: "O texto da legenda tem o tamanho do texto da interface do tema. Desligado: escolha o tamanho você mesmo.",
 	opacity: "Opacidade do fundo",
 	opacityDesc: "O quanto o fundo da legenda é opaco, em porcentagem.",
 	highlight: "Destacar ao passar o mouse",

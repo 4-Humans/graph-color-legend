@@ -46,6 +46,8 @@ export const tr: Strings = {
 	bottomRight: "Sağ alt",
 	fontSize: "Yazı boyutu",
 	fontSizeDesc: "Gösterge metninin boyutu, piksel olarak.",
+	themeFont: "Tema yazı boyutu",
+	themeFontDesc: "Gösterge metni, temanın arayüz yazısıyla aynı boyutta olur. Kapalı: boyutu kendiniz seçin.",
 	opacity: "Arka plan opaklığı",
 	opacityDesc: "Gösterge arka planının ne kadar opak olduğu, yüzde olarak.",
 	highlight: "Üzerine gelince vurgula",

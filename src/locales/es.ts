@@ -48,6 +48,8 @@ export const es: Strings = {
 	bottomRight: "Abajo a la derecha",
 	fontSize: "Tamaño de letra",
 	fontSizeDesc: "Tamaño del texto de la leyenda, en píxeles.",
+	themeFont: "Tamaño de letra del tema",
+	themeFontDesc: "El texto de la leyenda tiene el tamaño del texto de la interfaz del tema. Desactivado: elige el tamaño tú mismo.",
 	opacity: "Opacidad del fondo",
 	opacityDesc: "Qué tan opaco es el fondo de la leyenda, en porcentaje.",
 	highlight: "Resaltar al pasar el cursor",

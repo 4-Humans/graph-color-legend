@@ -48,6 +48,8 @@ export const it: Strings = {
 	bottomRight: "In basso a destra",
 	fontSize: "Dimensione del testo",
 	fontSizeDesc: "Dimensione del testo della legenda, in pixel.",
+	themeFont: "Dimensione del testo dal tema",
+	themeFontDesc: "Il testo della legenda ha la dimensione del testo dell'interfaccia del tema. Disattivato: scegli tu la dimensione.",
 	opacity: "Opacità dello sfondo",
 	opacityDesc: "Quanto è coprente lo sfondo della legenda, in percentuale.",
 	highlight: "Evidenzia al passaggio",

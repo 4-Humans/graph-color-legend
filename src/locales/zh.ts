@@ -47,6 +47,8 @@ export const zh: Strings = {
 	bottomRight: "右下",
 	fontSize: "字号",
 	fontSizeDesc: "图例文字大小（像素）。",
+	themeFont: "使用主题字号",
+	themeFontDesc: "图例文字与主题界面文字大小相同。关闭：自行设置大小。",
 	opacity: "背景不透明度",
 	opacityDesc: "图例背景的不透明程度（百分比）。",
 	highlight: "悬停时高亮",

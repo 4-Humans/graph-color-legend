@@ -48,6 +48,8 @@ export const de: Strings = {
 	bottomRight: "Unten rechts",
 	fontSize: "Schriftgröße",
 	fontSizeDesc: "Größe des Legendentexts in Pixeln.",
+	themeFont: "Schriftgröße aus dem Theme",
+	themeFontDesc: "Der Legendentext hat die Größe der Oberflächenschrift des Themes. Aus: Größe selbst wählen.",
 	opacity: "Deckkraft des Hintergrunds",
 	opacityDesc: "Wie deckend der Hintergrund der Legende ist, in Prozent.",
 	highlight: "Beim Überfahren hervorheben",
