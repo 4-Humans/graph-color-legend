@@ -120,8 +120,12 @@
 }
 .gcl-row:hover { background-color: var(--background-modifier-hover); }
 .gcl-row.is-selected { font-weight: var(--font-semibold); }
-/* A chosen row: as the theme draws the chosen note in the file list. Obsidian's own theme: the 4 Humans blue bar. */
-.gcl-row.is-selected { background-color: var(--nav-item-background-active); color: var(--nav-item-color-active); }
+/* A chosen row: as the theme draws the chosen note in the file list (read from a hidden sample, src/theme-mode.ts).
+   Obsidian's own theme: the 4 Humans blue bar. */
+.gcl-row.is-selected {
+	background-color: var(--gcl-active-bg, var(--nav-item-background-active));
+	color: var(--gcl-active-text, var(--nav-item-color-active));
+}
 .gcl-stock-theme .gcl-row.is-selected {
 	background-color: var(--background-modifier-active-hover);
 	color: inherit;
@@ -557,7 +561,7 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 	box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
 }
 .gcl-row.is-selected.is-node-hover {
-	background-color: var(--nav-item-background-active);
+	background-color: var(--gcl-active-bg, var(--nav-item-background-active));
 }
 .gcl-stock-theme .gcl-row.is-selected.is-node-hover {
 	background-color: var(--background-modifier-active-hover);
