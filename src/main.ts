@@ -1,5 +1,5 @@
 import { App, Menu, normalizePath, Notice, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, View } from "obsidian";
-import { trackStockTheme } from "./theme-mode";
+import { trackStockTheme, trackThemeMark } from "./theme-mode";
 import {
 	ColorGroup,
 	getGraphPluginInstance,
@@ -371,6 +371,7 @@ export default class GraphColorLegendPlugin extends Plugin {
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		trackStockTheme(this, "gcl-stock-theme");
+		trackThemeMark(this, "gcl-probe", "--gcl-mark-bg", "--gcl-mark-text");
 		this.settingTab = new GraphColorLegendSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
 		this.addCommands();
