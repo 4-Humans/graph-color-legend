@@ -68,7 +68,8 @@
 .gcl-legend.is-collapsed .gcl-header { padding-right: var(--size-4-3); }
 
 .gcl-header { flex: 0 0 auto; }
-.gcl-search-toggle.is-active { color: var(--gcl-select); }
+/* Switched-on header buttons: the theme draws them as its own active icons; Obsidian's own theme, the 4 Humans blue. */
+.gcl-stock-theme .gcl-search-toggle.is-active { color: var(--gcl-select); }
 .gcl-search {
 	flex: 0 0 auto;
 	display: flex;
@@ -87,7 +88,9 @@
 	border-radius: var(--radius-s);
 	background-color: var(--background-modifier-form-field);
 }
-.gcl-search-field:focus-within { border-color: var(--interactive-accent); }
+/* The theme's frame of a field in focus. */
+.gcl-search-field:focus-within { border-color: var(--background-modifier-border-focus); }
+.gcl-stock-theme .gcl-search-field:focus-within { border-color: var(--interactive-accent); }
 .gcl-search-icon { display: inline-flex; color: var(--text-faint); }
 .gcl-search-icon svg { width: 0.95em; height: 0.95em; }
 .gcl-search-input.gcl-search-input {
@@ -116,15 +119,19 @@
 	cursor: pointer;
 }
 .gcl-row:hover { background-color: var(--background-modifier-hover); }
-.gcl-row.is-selected {
+.gcl-row.is-selected { font-weight: var(--font-semibold); }
+/* A chosen row: as the theme draws the chosen note in the file list. Obsidian's own theme: the 4 Humans blue bar. */
+.gcl-row.is-selected { background-color: var(--nav-item-background-active); color: var(--nav-item-color-active); }
+.gcl-stock-theme .gcl-row.is-selected {
 	background-color: var(--background-modifier-active-hover);
+	color: inherit;
 	box-shadow: inset 3px 0 0 var(--gcl-select);
-	font-weight: var(--font-semibold);
 }
 .gcl-eye.is-selected,
-.gcl-eye.is-selected:hover { color: var(--gcl-select); }
+.gcl-eye.is-selected:hover { color: var(--icon-color-active); }
+.gcl-stock-theme .gcl-eye.is-selected,
+.gcl-stock-theme .gcl-eye.is-selected:hover { color: var(--gcl-select); }
 .gcl-clear-all.is-disabled { opacity: 0.35; }
-.menu .gcl-menu-select .menu-item-icon { color: var(--interactive-accent); }
 .gcl-stock-theme .menu .gcl-menu-select .menu-item-icon { color: #2f8cff; }
 
 /* Resize handles on the free sides of the legend. */
@@ -243,7 +250,7 @@
 
 /* 2.0.0 */
 .gcl-legend.is-off { display: none; }
-.gcl-focus.is-active, .gcl-focus.is-active:hover { color: var(--gcl-select); }
+.gcl-stock-theme .gcl-focus.is-active, .gcl-stock-theme .gcl-focus.is-active:hover { color: var(--gcl-select); }
 .gcl-focus-bar {
 	flex: 0 0 auto;
 	display: flex;
@@ -336,19 +343,10 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 .gcl-preview-warning.is-hidden { display: none; }
 
 /* Undo and redo arrows; the message bar under the header. */
-/* Any theme: its own red and green, its warning and accent buttons, no glow.
-   Obsidian's own theme: the 4 Humans look, neon red and green with a glow (the same as GistWise). */
-.gcl-legend {
-	--gcl-undo: var(--color-red);
-	--gcl-redo: var(--color-green);
-	--gcl-undo-glow: transparent;
-	--gcl-redo-glow: transparent;
-	--gcl-redo-button-glow: transparent;
-	--gcl-undo-bg: var(--background-modifier-error);
-	--gcl-undo-text: var(--text-on-accent);
-	--gcl-redo-bg: var(--interactive-accent);
-	--gcl-redo-text: var(--text-on-accent);
-}
+/* Any theme: the arrows are Obsidian's plain icon buttons, like the back and forward arrows of a note,
+   and the bar's buttons are the theme's own (mod-cta to confirm, mod-warning to undo or drop): the theme
+   draws them as it draws its own. Obsidian's own theme: the 4 Humans look, neon red and green with a glow
+   (the same as GistWise). */
 .gcl-stock-theme .gcl-legend {
 	--gcl-select: #2f8cff;
 	--gcl-undo: #FF0A2A;
@@ -356,17 +354,14 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 	--gcl-undo-glow: rgba(255, 20, 40, 0.65);
 	--gcl-redo-glow: rgba(20, 240, 143, 0.45);
 	--gcl-redo-button-glow: rgba(20, 240, 143, 0.55);
-	--gcl-undo-bg: #FF0A2A;
-	--gcl-undo-text: #fff;
-	--gcl-redo-bg: #14F08F;
 	/* Dark text, because the green is light. */
 	--gcl-redo-text: #04210f;
 }
-.gcl-undo:not(.is-disabled), .gcl-undo:not(.is-disabled):hover {
+.gcl-stock-theme .gcl-undo:not(.is-disabled), .gcl-stock-theme .gcl-undo:not(.is-disabled):hover {
 	color: var(--gcl-undo);
 	filter: drop-shadow(0 0 3px var(--gcl-undo-glow));
 }
-.gcl-redo:not(.is-disabled), .gcl-redo:not(.is-disabled):hover {
+.gcl-stock-theme .gcl-redo:not(.is-disabled), .gcl-stock-theme .gcl-redo:not(.is-disabled):hover {
 	color: var(--gcl-redo);
 	filter: drop-shadow(0 0 3px var(--gcl-redo-glow));
 }
@@ -386,21 +381,20 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 }
 .gcl-flash-text { flex: 1 1 8em; min-width: 0; }
 .gcl-flash-button.gcl-flash-button { height: auto; padding: var(--size-2-1) var(--size-4-2); font-size: 0.9em; }
-.gcl-flash-undo.gcl-flash-undo, .gcl-flash-undo.gcl-flash-undo:hover {
-	color: var(--gcl-undo-text);
-	background-color: var(--gcl-undo-bg);
+.gcl-stock-theme .gcl-flash-undo.gcl-flash-undo, .gcl-stock-theme .gcl-flash-undo.gcl-flash-undo:hover {
+	color: #fff;
+	background-color: var(--gcl-undo);
 	border: none;
 	box-shadow: 0 0 10px var(--gcl-undo-glow);
 }
-.gcl-flash-undo.gcl-flash-undo:hover { filter: brightness(1.1); }
-/* The confirming one (restore, take, review): the theme's accent button; green with Obsidian's own theme. */
-.gcl-flash-redo.gcl-flash-redo, .gcl-flash-redo.gcl-flash-redo:hover {
+.gcl-stock-theme .gcl-flash-redo.gcl-flash-redo, .gcl-stock-theme .gcl-flash-redo.gcl-flash-redo:hover {
 	color: var(--gcl-redo-text);
-	background-color: var(--gcl-redo-bg);
+	background-color: var(--gcl-redo);
 	border: none;
 	box-shadow: 0 0 10px var(--gcl-redo-button-glow);
 }
-.gcl-flash-redo.gcl-flash-redo:hover { filter: brightness(1.1); }
+.gcl-stock-theme .gcl-flash-undo.gcl-flash-undo:hover,
+.gcl-stock-theme .gcl-flash-redo.gcl-flash-redo:hover { filter: brightness(1.1); }
 .gcl-preview-note { color: var(--text-muted); margin: var(--size-4-2) 0; }
 
 /* 2.1.0: legend placed anywhere (moved by its title). The title stays reachable when the graph gets smaller. */
@@ -511,7 +505,7 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 .gcl-hit-group { margin-top: var(--size-2-2); }
 .gcl-hit { border-radius: var(--radius-s); cursor: pointer; }
 .gcl-hit:hover, .gcl-hit.is-cursor { background-color: var(--background-modifier-hover); }
-.gcl-hit.is-cursor { box-shadow: inset 3px 0 0 var(--interactive-accent); }
+.gcl-stock-theme .gcl-hit.is-cursor { box-shadow: inset 3px 0 0 var(--interactive-accent); }
 .gcl-hit-note {
 	display: flex;
 	align-items: center;
@@ -560,6 +554,9 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 	box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
 }
 .gcl-row.is-selected.is-node-hover {
+	background-color: var(--nav-item-background-active);
+}
+.gcl-stock-theme .gcl-row.is-selected.is-node-hover {
 	background-color: var(--background-modifier-active-hover);
 	box-shadow: inset 3px 0 0 var(--gcl-select), inset 0 0 0 1.5px var(--interactive-accent);
 }
