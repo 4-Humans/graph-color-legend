@@ -1,7 +1,7 @@
 {
 	"id": "graph-color-legend",
 	"name": "Graph Color Legend",
-	"version": "3.2.0",
+	"version": "3.2.1",
 	"minAppVersion": "1.13.0",
 	"description": "Mission control for your graph. A color legend, one-click highlighting, word search across your notes and tag renaming, all in one place.",
 	"author": "4 Humans",

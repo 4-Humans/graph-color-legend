@@ -2,6 +2,10 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 3.2.1 (2026-12-06)
+
+- The plugin's description now tells how it follows your theme.
+
 ## 3.2.0 (2026-12-06)
 
 The legend dresses in the colors of your theme.
