@@ -2,6 +2,16 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 3.2.2 (2026-12-14)
+
+Smoother and quicker, most of all on phones.
+
+- The legend opens from its button and folds back into it in one smooth movement, and so do **Tags**, **Properties** and **Folders**: new rows fade in while the rest slides down, folded rows fade out while the rest slides up. Only the rows of that section change; the legend is not drawn again. Themes can set the timing; with "reduce motion" in the system nothing moves.
+- A tap on the legend answers at once: the change is shown first and saved after, and one tap draws the legend once.
+- The legend no longer looks over the whole screen for panels that might cover it after every tap; it looks again when it moves, changes its size or the window changes.
+- On a phone the gear opens the plugin's settings in one movement, without a second jump inside the window, and the window starts sliding in sooner.
+- A chosen row with Obsidian's own theme has Obsidian's own background, without a blue bar of its own. Words found in the legend's search take the color the theme gives to found words in Obsidian's search.
+
 ## 3.2.1 (2026-12-06)
 
 With a community theme, the legend now looks like part of the theme. With Obsidian's own theme nothing changes.

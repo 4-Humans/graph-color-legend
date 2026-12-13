@@ -9,6 +9,7 @@ import { ColorGroup, getRenderer, GraphNode, GraphRenderer, hoveredNode, nodeRgb
 import { GroupColorModal, NewGroupModal, NotesModal, PALETTE, PathsModal, PresetNameModal } from "./modals";
 import { matchNotes, NoteInfo } from "./query-match";
 import { HighlightSpec } from "./highlight";
+import { insetsOf, Mover, times } from "./motion";
 import { RING_MAX } from "./node-marks";
 import { optionsFor, partsOf, sameOptions } from "./graph-views";
 import { t } from "./i18n";
@@ -444,7 +445,7 @@ export class Legend {
 		if (this.el.parentElement === host) this.moveLegend(this.view.contentEl);
 		host.remove();
 		// Another legend (a second graph) may be in front still.
-		const other = !!doc.body.querySelector(".gcl-front > .gcl-legend");
+		const other = !!doc.body.querySelector(".gcl-front > .gcl-legend:not(.gcl-fold-ghost)");
 		doc.body.toggleClass("gcl-legend-front", other);
 		if (!other) doc.body.style.removeProperty("--gcl-front-layer");
 	}
@@ -626,6 +627,10 @@ export class Legend {
 				}
 			}
 		}
+		// The rows of points ask the browser up to 180 times what lies where: slow on a phone after every tap.
+		// Asked again only once the legend has moved or changed its size, or the window's layout changed.
+		const key = `${above ? "a" : "b"}${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}@${this.layoutEpoch}`;
+		if (this.clearAt.has(key)) return null;
 		const rows = Math.min(60, Math.max(3, Math.ceil(r.height / COVER_STEP)));
 		for (let i = 0; i <= rows; i++) {
 			const y = Math.min(r.bottom - 2, r.top + 2 + (i * (r.height - 4)) / rows);
@@ -634,10 +639,30 @@ export class Legend {
 				if (found) return found;
 			}
 		}
+		if (this.clearAt.size > 8) this.clearAt.clear();
+		this.clearAt.add(key);
 		return null;
 	}
 
+	/** Places where the slow look over the legend found nothing (see findCover). */
+	private clearAt = new Set<string>();
+	/** Bumped when the window's layout changes: what was found clear may not be any more. */
+	private layoutEpoch = 0;
+
+	/** The window was resized or its tabs moved. */
+	layoutChanged(): void {
+		this.layoutEpoch++;
+		this.clearAt.clear();
+	}
+
 	destroy(): void {
+		this.mover.stop();
+		// A fold not saved yet is saved now.
+		if (this.saveTimer) {
+			window.clearTimeout(this.saveTimer);
+			this.saveTimer = 0;
+			void this.plugin.saveSettingsQuiet();
+		}
 		this.el.doc.removeEventListener("pointerdown", this.onAnyPointerDown, true);
 		for (const type of HOLD_END) this.el.doc.removeEventListener(type, this.onAnyPointerUp, true);
 		window.clearTimeout(this.frontTimer);
@@ -857,7 +882,31 @@ export class Legend {
 		this.updateRings(groups);
 		this.watchGroups(groups);
 		const s = this.plugin.settings;
-		const sig = JSON.stringify([
+		const sig = this.signatureOf(groups);
+		if (!force && sig === this.signature) {
+			this.reapplyHighlight();
+			this.resyncNodeHover();
+			return;
+		}
+		this.signature = sig;
+		this.groups = groups;
+		if (live) this.plugin.rememberQueries(live.map((g) => g.query));
+		// Drop selections whose entry is gone or hidden.
+		const known = new Set(this.allEntries().map((e) => e.query));
+		for (const q of [...this.selected]) {
+			if (!known.has(q) || s.hidden.includes(q)) this.selected.delete(q);
+		}
+		if (!s.highlight) this.selected.clear();
+		for (const q of [...this.linked]) if (!this.selected.has(q)) this.linked.delete(q);
+		this.render();
+		this.applyHighlight();
+		this.resyncNodeHover();
+	}
+
+	/** Everything the legend shows depends on: the same signature, nothing to draw again. */
+	private signatureOf(groups: ColorGroup[]): string {
+		const s = this.plugin.settings;
+		return JSON.stringify([
 			[...this.colorCounts],
 			s.showLegend,
 			s.neighbors,
@@ -898,24 +947,6 @@ export class Legend {
 			[...this.plugin.legendNotes].map(([k, n]) => [k, n.file.basename, n.name]),
 			this.editing,
 		]);
-		if (!force && sig === this.signature) {
-			this.reapplyHighlight();
-			this.resyncNodeHover();
-			return;
-		}
-		this.signature = sig;
-		this.groups = groups;
-		if (live) this.plugin.rememberQueries(live.map((g) => g.query));
-		// Drop selections whose entry is gone or hidden.
-		const known = new Set(this.allEntries().map((e) => e.query));
-		for (const q of [...this.selected]) {
-			if (!known.has(q) || s.hidden.includes(q)) this.selected.delete(q);
-		}
-		if (!s.highlight) this.selected.clear();
-		for (const q of [...this.linked]) if (!this.selected.has(q)) this.linked.delete(q);
-		this.render();
-		this.applyHighlight();
-		this.resyncNodeHover();
 	}
 
 	private groupEntries(): Entry[] {
@@ -985,11 +1016,7 @@ export class Legend {
 		setIcon(toggle, s.collapsed ? "list" : "chevron-down");
 		toggle.setAttr("aria-label", s.collapsed ? str.expand : str.collapse);
 		setTooltip(toggle, s.collapsed ? str.expand : str.collapse);
-		toggle.addEventListener("click", () => {
-			s.collapsed = !s.collapsed;
-			if (s.collapsed) this.editing = false;
-			void this.plugin.saveSettingsAndRefresh();
-		});
+		toggle.addEventListener("click", () => this.foldLegend());
 		const title = header.createSpan({ cls: "gcl-title", text: str.legend });
 		setTooltip(title, str.moveHint, { placement: "bottom" });
 		title.addEventListener("click", () => {
@@ -1834,15 +1861,14 @@ export class Legend {
 		// While searching, sections with matches open up.
 		const collapsed = !this.searching() && s.collapsedSections.includes(id);
 		const head = body.createDiv({ cls: "gcl-section" });
+		head.dataset.section = id;
+		head.toggleClass("is-folded", collapsed);
+		// One arrow that turns, as in Obsidian's file list.
 		const icon = head.createSpan({ cls: "gcl-section-icon" });
-		setIcon(icon, collapsed ? "chevron-right" : "chevron-down");
+		setIcon(icon, "chevron-down");
 		head.createSpan({ cls: "gcl-section-title", text: name });
 		head.createSpan({ cls: "gcl-section-count", text: String(entries.length) });
-		head.addEventListener("click", () => {
-			if (collapsed) s.collapsedSections.remove(id);
-			else s.collapsedSections.push(id);
-			void this.plugin.saveSettingsAndRefresh();
-		});
+		head.addEventListener("click", () => this.foldSection(id, head, entries));
 		// Right-click on the section title: back to the usual order.
 		head.addEventListener("contextmenu", (e) => {
 			e.preventDefault();
@@ -1863,6 +1889,166 @@ export class Legend {
 		if (collapsed) return 0;
 		this.renderRows(body, entries, id);
 		return entries.length;
+	}
+
+	// ---- folding ------------------------------------------------------------
+
+	private mover = new Mover();
+	private saveTimer = 0;
+
+	/**
+	 * The settings are written a moment later, after the move: what the person asked for is shown first,
+	 * and the other open graphs follow once it is saved.
+	 */
+	private saveQuietly(): void {
+		window.clearTimeout(this.saveTimer);
+		this.saveTimer = window.setTimeout(() => {
+			this.saveTimer = 0;
+			void this.plugin.saveSettingsQuiet();
+			this.plugin.refreshOtherLegends(this);
+		}, SAVE_AFTER_MS);
+	}
+
+	/**
+	 * The whole legend folds into its title bar or opens from it, as one movement: the legend is drawn once
+	 * in its new form, and a copy of the old form lies over it while what is seen of the new one grows or shrinks.
+	 */
+	private foldLegend(): void {
+		const s = this.plugin.settings;
+		const el = this.el;
+		this.mover.stop();
+		const before = el.getBoundingClientRect();
+		const ghost = el.cloneNode(true) as HTMLElement;
+		const scroll = this.bodyEl?.scrollTop ?? 0;
+		s.collapsed = !s.collapsed;
+		if (s.collapsed) this.editing = false;
+		this.update(true);
+		this.saveQuietly();
+		const opening = !s.collapsed;
+		const tm = times(el);
+		const d = opening ? tm.inMs : tm.outMs;
+		if (d <= 0 || !el.isShown() || before.width === 0) return;
+		const after = el.getBoundingClientRect();
+		ghost.addClass("gcl-fold-ghost");
+		ghost.removeClass("is-opening", "is-closing");
+		el.after(ghost);
+		this.mover.cleanup(() => ghost.remove());
+		const ghostBody = ghost.querySelector<HTMLElement>(":scope > .gcl-body");
+		if (ghostBody) ghostBody.scrollTop = scroll;
+		el.addClass(opening ? "is-opening" : "is-closing");
+		this.mover.cleanup(() => el.removeClass("is-opening", "is-closing"));
+		if (opening) {
+			// The legend grows out of its title bar; the bar's copy over it fades early; the rows come up.
+			this.mover.clip(el, insetsOf(before, after), [0, 0, 0, 0], d, tm.inEase);
+			const body = el.querySelector(":scope > .gcl-body");
+			if (body) this.mover.animate(body, [{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1 }], { duration: d, easing: tm.inEase });
+			this.mover.animate(ghost, [{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { duration: d, easing: "linear" });
+		} else {
+			// The open legend's copy shrinks into the title bar; its rows fade first, the bar shows at the end.
+			this.mover.clip(ghost, [0, 0, 0, 0], insetsOf(after, before), d, tm.outEase);
+			if (ghostBody) this.mover.animate(ghostBody, [{ opacity: 1 }, { opacity: 0, offset: 0.6 }, { opacity: 0 }], { duration: d, easing: "linear" });
+			this.mover.animate(ghost, [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: d, easing: "linear" });
+			this.mover.animate(el, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: "linear" });
+		}
+		this.mover.run();
+	}
+
+	/**
+	 * A section (tags, properties, folders) opens or folds in place: only its rows are added or taken away,
+	 * the rest of the legend is not drawn again. New rows fade in while what lies below them slides down;
+	 * folding, the rows fade where they are while what lies below slides up, then they go.
+	 * The legend's own lower edge follows as a clip, so nothing is resized frame by frame.
+	 */
+	private foldSection(id: SectionId, head: HTMLElement, entries: Entry[]): void {
+		const s = this.plugin.settings;
+		const body = this.bodyEl;
+		const opening = s.collapsedSections.includes(id);
+		if (opening) s.collapsedSections.remove(id);
+		else s.collapsedSections.push(id);
+		// While searching every section with matches is open anyway: only the choice is kept.
+		if (!body || this.searching() || !head.isConnected) {
+			this.update(true);
+			this.saveQuietly();
+			return;
+		}
+		this.mover.stop();
+		head.toggleClass("is-folded", !opening);
+		// What the legend shows now is this: the next tick has nothing to draw again.
+		this.signature = this.signatureOf(this.groups);
+		this.saveQuietly();
+		const el = this.el;
+		const tm = times(el);
+		const d = opening ? tm.inMs : tm.outMs;
+		const mine = (n: Element | null): n is HTMLElement => !!n && n.instanceOf(HTMLElement) && n.hasClass("gcl-row") && n.dataset.section === id;
+		const wrapAll = (nodes: HTMLElement[]): HTMLElement | null => {
+			const first = nodes[0];
+			if (!first) return null;
+			// One layer for the lot instead of one per row: a slow phone draws each layer on its own.
+			const w = createDiv({ cls: "gcl-fold-wrap" });
+			first.before(w);
+			w.append(...nodes);
+			this.mover.cleanup(() => {
+				if (w.isConnected) w.replaceWith(...Array.from(w.childNodes));
+			});
+			return w;
+		};
+		const following = (from: Element): HTMLElement[] => {
+			const out: HTMLElement[] = [];
+			for (let n = from.nextElementSibling; n; n = n.nextElementSibling) if (n.instanceOf(HTMLElement)) out.push(n);
+			return out;
+		};
+		if (opening) {
+			const lower = following(head);
+			const lowerTop = lower[0]?.getBoundingClientRect().top ?? 0;
+			const before = el.getBoundingClientRect();
+			const box = createDiv();
+			this.renderRows(box, entries, id);
+			const rows = Array.from(box.children).filter((n): n is HTMLElement => n.instanceOf(HTMLElement));
+			head.after(...rows);
+			this.markNodeRows(false);
+			if (d <= 0 || rows.length === 0) return;
+			const after = el.getBoundingClientRect();
+			const shift = lower[0] ? lower[0].getBoundingClientRect().top - lowerTop : 0;
+			const rowsWrap = wrapAll(rows);
+			const lowWrap = wrapAll(lower);
+			if (rowsWrap) this.mover.animate(rowsWrap, [{ opacity: 0 }, { opacity: 1 }], { duration: d, easing: tm.inEase });
+			if (lowWrap && shift > 0.5) this.mover.animate(lowWrap, [{ transform: `translateY(${-shift}px)` }, { transform: "none" }], { duration: d, easing: tm.inEase });
+			const grow = after.bottom - before.bottom;
+			if (grow > 0.5) this.mover.clip(el, [0, 0, grow, 0], [0, 0, 0, 0], d, tm.inEase);
+			this.mover.run();
+			return;
+		}
+		const rows: HTMLElement[] = [];
+		for (let n = head.nextElementSibling; mine(n); n = n.nextElementSibling) rows.push(n);
+		const drop = (): void => {
+			for (const r of rows) r.remove();
+		};
+		if (d <= 0 || rows.length === 0) {
+			drop();
+			return;
+		}
+		const last = rows[rows.length - 1];
+		const lower = following(last);
+		// Where things will stand without the rows: taken out for a moment and put back before anything is drawn.
+		const before = el.getBoundingClientRect();
+		const lowerTop = lower[0]?.getBoundingClientRect().top ?? 0;
+		const scroll = body.scrollTop;
+		const mark = createDiv();
+		rows[0].before(mark);
+		for (const r of rows) r.remove();
+		const after = el.getBoundingClientRect();
+		const shift = lower[0] ? lowerTop - lower[0].getBoundingClientRect().top : 0;
+		mark.replaceWith(...rows);
+		body.scrollTop = scroll;
+		const rowsWrap = wrapAll(rows);
+		const lowWrap = wrapAll(lower);
+		if (rowsWrap) this.mover.animate(rowsWrap, [{ opacity: 1 }, { opacity: 0 }], { duration: d, easing: tm.outEase });
+		if (lowWrap && shift > 0.5) this.mover.animate(lowWrap, [{ transform: "none" }, { transform: `translateY(${-shift}px)` }], { duration: d, easing: tm.outEase });
+		const shrink = before.bottom - after.bottom;
+		if (shrink > 0.5) this.mover.clip(el, [0, 0, 0, 0], [0, 0, shrink, 0], d, tm.outEase);
+		// Taken away in the same frame as the move ends, after the rows are unwrapped.
+		this.mover.cleanup(drop);
+		this.mover.run();
 	}
 
 	private renderRows(body: HTMLElement, entries: Entry[], section: DragSection | "ungrouped"): void {
@@ -3015,6 +3201,8 @@ const MAX_HIGHER = 3;
 const RESTING_LOOK_TICKS = 3;
 /** The legend comes forward this long after the finger is up, so the tap's own click is delivered first (ms). */
 const FRONT_AFTER_TAP_MS = 60;
+/** A fold is saved this long after it is shown, once its movement is over. */
+const SAVE_AFTER_MS = 400;
 /** What ends a touch or a press on the legend. */
 const HOLD_END = ["pointerup", "pointercancel", "touchend", "touchcancel"];
 

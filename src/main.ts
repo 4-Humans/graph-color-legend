@@ -1,5 +1,5 @@
-import { App, Menu, normalizePath, Notice, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, View } from "obsidian";
-import { markLook, trackStockTheme, trackThemeLooks } from "./theme-mode";
+import { App, Menu, normalizePath, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, View } from "obsidian";
+import { searchMatchLook, trackStockTheme, trackThemeLooks } from "./theme-mode";
 import {
 	ColorGroup,
 	getGraphPluginInstance,
@@ -372,7 +372,8 @@ export default class GraphColorLegendPlugin extends Plugin {
 		await this.loadSettings();
 		trackStockTheme(this, "gcl-stock-theme");
 		trackThemeLooks(this, "gcl-probe", [
-			markLook("--gcl-mark-bg", "--gcl-mark-text"),
+			// Words found in the legend take the color of words found by Obsidian's search in this theme.
+			searchMatchLook("--gcl-theme-mark-bg", "--gcl-theme-mark-text"),
 			// A chosen legend row looks like the chosen note in the file list.
 			{
 				draw: (box) => {
@@ -399,7 +400,17 @@ export default class GraphColorLegendPlugin extends Plugin {
 			await this.loadFileGroups();
 			await this.startupGroupsCheck();
 			this.scan();
-			this.registerEvent(this.app.workspace.on("layout-change", () => this.scan()));
+			this.registerEvent(
+				this.app.workspace.on("layout-change", () => {
+					this.scan();
+					for (const legend of this.legends.values()) legend.layoutChanged();
+				}),
+			);
+			this.registerEvent(
+				this.app.workspace.on("resize", () => {
+					for (const legend of this.legends.values()) legend.layoutChanged();
+				}),
+			);
 			this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.scan()));
 			this.registerInterval(window.setInterval(() => this.tick(), TICK_MS));
 			this.registerInterval(window.setInterval(() => void this.checkGraphFile(), FILE_CHECK_MS));
@@ -573,6 +584,21 @@ export default class GraphColorLegendPlugin extends Plugin {
 		if (typeof setting?.open !== "function") return;
 		setting.open();
 		setting.openTabById?.(this.manifest.id);
+		// Phones: Obsidian slides its list of sections away and this page in while the window itself slides up,
+		// and lays the page out again when that ends: a second movement in the middle of the first. The page is
+		// put in place at once instead; the window's own slide is left as it is.
+		if (Platform.isPhone) {
+			const settle = (): void => {
+				const modal = activeDocument.querySelector<HTMLElement>(".modal-container .modal.mod-settings");
+				if (!modal) return;
+				for (const a of modal.getAnimations({ subtree: true })) {
+					const target = (a.effect as KeyframeEffect | null)?.target;
+					if (target && target !== modal && modal.contains(target)) a.finish();
+				}
+			};
+			settle();
+			window.requestAnimationFrame(settle);
+		}
 	}
 
 	/**
@@ -1169,10 +1195,16 @@ export default class GraphColorLegendPlugin extends Plugin {
 		await this.saveData(this.settings);
 	}
 
+	/** Shown first, saved after: the legends change at once, the file is written while they are on screen. */
 	async saveSettingsAndRefresh(): Promise<void> {
-		await this.saveData(this.settings);
 		this.scan();
 		for (const legend of this.legends.values()) legend.update(true);
+		await this.saveData(this.settings);
+	}
+
+	/** The other open graphs follow a change made in one legend (a fold, saved quietly). */
+	refreshOtherLegends(except: Legend): void {
+		for (const legend of this.legends.values()) if (legend !== except) legend.update();
 	}
 
 	/**
@@ -1714,7 +1746,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 			items: s.presets.map((preset) => ({
 				name: preset.name,
 				desc: viewSummary(preset),
-				render: (setting: Setting) => this.fillPreset(setting, preset),
+				render: (setting: Setting) => this.later(setting, () => this.fillPreset(setting, preset)),
 			})),
 			onDelete: (index: number) => {
 				const preset = s.presets[index];
@@ -1734,7 +1766,7 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 				...this.entryQueries().map((q) => ({
 					name: q || "—",
 					desc: "",
-					render: (setting: Setting) => this.fillEntry(setting, q),
+					render: (setting: Setting) => this.later(setting, () => this.fillEntry(setting, q)),
 				})),
 				{ name: str.reset, desc: str.resetDesc, render: (setting: Setting) => this.fillReset(setting) },
 			],
@@ -1792,6 +1824,32 @@ class GraphColorLegendSettingTab extends PluginSettingTab {
 				}
 			}),
 		);
+	}
+
+	private queue: (() => void)[] = [];
+	private queued = 0;
+
+	/**
+	 * Phones: the rows lower down (saved views, entries with their fields) get their controls two frames later,
+	 * so the window slides in with what is seen first instead of waiting for the whole page.
+	 */
+	private later(setting: Setting, fill: () => void): void {
+		if (!Platform.isMobile) {
+			fill();
+			return;
+		}
+		this.queue.push(() => {
+			if (setting.settingEl.isConnected) fill();
+		});
+		if (this.queued) return;
+		this.queued = window.requestAnimationFrame(() => {
+			this.queued = window.requestAnimationFrame(() => {
+				this.queued = 0;
+				const list = this.queue;
+				this.queue = [];
+				for (const f of list) f();
+			});
+		});
 	}
 
 	/** Draw the tab again after a list changed. */

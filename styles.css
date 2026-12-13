@@ -121,7 +121,7 @@
 .gcl-row:hover { background-color: var(--background-modifier-hover); }
 .gcl-row.is-selected { font-weight: var(--font-semibold); }
 /* A chosen row: as the theme draws the chosen note in the file list (read from a hidden sample, src/theme-mode.ts).
-   Obsidian's own theme: the 4 Humans blue bar. */
+   Obsidian's own theme: Obsidian's active background, no bar of our own. */
 .gcl-row.is-selected {
 	background-color: var(--gcl-active-bg, var(--nav-item-background-active));
 	color: var(--gcl-active-text, var(--nav-item-color-active));
@@ -129,7 +129,6 @@
 .gcl-stock-theme .gcl-row.is-selected {
 	background-color: var(--background-modifier-active-hover);
 	color: inherit;
-	box-shadow: inset 3px 0 0 var(--gcl-select);
 }
 .gcl-eye.is-selected,
 .gcl-eye.is-selected:hover { color: var(--icon-color-active); }
@@ -204,7 +203,20 @@
 }
 .gcl-section:hover { color: var(--text-normal); }
 .gcl-section-icon { display: inline-flex; }
-.gcl-section-icon svg { width: 1em; height: 1em; }
+.gcl-section-icon svg {
+	width: 1em;
+	height: 1em;
+	/* The arrow turns as the section opens (350 ms) and folds (250 ms), as Obsidian's folders do. */
+	transition: transform var(--gcl-motion-in, 350ms) var(--gcl-ease-in, cubic-bezier(0.33, 1, 0.68, 1));
+}
+.gcl-section.is-folded .gcl-section-icon svg {
+	transform: rotate(-90deg);
+	transition-duration: var(--gcl-motion-out, 250ms);
+	transition-timing-function: var(--gcl-ease-out, cubic-bezier(0.42, 0, 1, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+	.gcl-section-icon svg { transition: none; }
+}
 .gcl-section-title { flex: 1 1 auto; }
 .gcl-section-count { color: var(--text-faint); font-weight: normal; }
 .gcl-label {
@@ -537,8 +549,9 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 .gcl-hit-mark {
 	padding: 0 1px;
 	border-radius: 2px;
-	background-color: var(--gcl-mark-bg, var(--text-highlight-bg));
-	color: var(--gcl-mark-text, var(--text-normal));
+	/* The theme's own found-word color (read from a hidden sample); a theme can set --gcl-mark-bg / --gcl-mark-text over it. */
+	background-color: var(--gcl-mark-bg, var(--gcl-theme-mark-bg, var(--text-highlight-bg)));
+	color: var(--gcl-mark-text, var(--gcl-theme-mark-text, var(--text-normal)));
 }
 .gcl-hit-more, .gcl-text-more {
 	padding: var(--size-2-1) var(--size-4-1);
@@ -696,3 +709,20 @@ body:not(.is-mobile) .gcl-row { cursor: grab; }
 /* The bottom bars of phones stay above the legend in front. */
 body.gcl-legend-front .mobile-navbar,
 body.gcl-legend-front .mobile-toolbar { z-index: var(--gcl-front-layer, var(--layer-popover)); }
+
+/* Folding (src/motion.ts): the copy of the legend's old form lies over it while it moves, out of the pointer's way;
+   the outer shadow goes on a layer of its own, the rows that move together on one layer. */
+.gcl-legend.gcl-fold-ghost { pointer-events: none; }
+.gcl-fold-wrap { will-change: transform, opacity; }
+.gcl-shade {
+	position: absolute;
+	left: var(--gcl-shade-left);
+	top: var(--gcl-shade-top);
+	width: var(--gcl-shade-width);
+	height: var(--gcl-shade-height);
+	border-radius: var(--gcl-shade-radius);
+	box-shadow: var(--gcl-shade-shadow);
+	z-index: var(--gcl-shade-z);
+	transform-origin: 0 0;
+	pointer-events: none;
+}
