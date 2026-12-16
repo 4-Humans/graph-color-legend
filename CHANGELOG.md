@@ -4,11 +4,11 @@ What changed in each version of Graph Color Legend, newest first. The same notes
 
 ## 3.3.0 (2026-12-16)
 
-- **One family.** The README says how Graph Color Legend works together with Lucent Glass, Lucent Glass Studio and GistWise. The plugin itself is the same as in 3.2.2.
+- **One family.** The README says how Graph Color Legend works together with [Lucent Glass](https://github.com/4-Humans/lucent-glass), [Lucent Glass Studio](https://github.com/4-Humans/lucent-glass-studio) and [GistWise](https://github.com/4-Humans/gistwise). The plugin itself is the same as in 3.2.2.
 
 ## 3.2.3 (2026-12-16)
 
-- **One family.** The README now says how Graph Color Legend works together with Lucent Glass, Lucent Glass Studio and GistWise. Nothing else changed.
+- **One family.** The README now says how Graph Color Legend works together with [Lucent Glass](https://github.com/4-Humans/lucent-glass), [Lucent Glass Studio](https://github.com/4-Humans/lucent-glass-studio) and [GistWise](https://github.com/4-Humans/gistwise). Nothing else changed.
 
 ## 3.2.2 (2026-12-14)
 
