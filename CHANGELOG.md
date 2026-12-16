@@ -2,6 +2,10 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 3.3.1 (2026-12-16)
+
+- **Family links.** In the README, [Lucent Glass](https://community.obsidian.md/themes/lucent-glass), [Lucent Glass Studio](https://community.obsidian.md/plugins/lucent-glass-studio) and [GistWise](https://community.obsidian.md/plugins/gistwise) now open their pages in the Obsidian community catalog. Nothing else changed.
+
 ## 3.3.0 (2026-12-16)
 
 - **One family.** The README says how Graph Color Legend works together with [Lucent Glass](https://community.obsidian.md/themes/lucent-glass), [Lucent Glass Studio](https://community.obsidian.md/plugins/lucent-glass-studio) and [GistWise](https://community.obsidian.md/plugins/gistwise). The plugin itself is the same as in 3.2.2.
