@@ -2,6 +2,10 @@
 
 What changed in each version of Graph Color Legend, newest first. The same notes are on the [Releases](https://github.com/4-Humans/graph-color-legend/releases) page.
 
+## 3.2.3 (2026-12-16)
+
+- **One family.** The README now says how Graph Color Legend works together with Lucent Glass, Lucent Glass Studio and GistWise. Nothing else changed.
+
 ## 3.2.2 (2026-12-14)
 
 Smoother and quicker, most of all on phones.
